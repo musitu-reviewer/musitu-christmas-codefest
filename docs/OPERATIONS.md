@@ -26,7 +26,7 @@ Do not run production migrations until an authorised operator approves the chang
 
 ## Email outbox
 
-Database functions enqueue messages. A trusted server-side dispatcher must claim a bounded batch using `claim_emails`, send through the configured provider, and call `finish_email` with success/failure. It must use a service-role credential only in the server environment, never in a browser. Monitor queue age, attempts and permanent failures. Use provider idempotency where supported to reduce duplicate delivery after timeouts.
+Database functions enqueue messages. `node scripts/dispatch-email.mjs` claims a bounded batch using `claim_emails`, sends branded templates through Resend and records delivery outcomes with `finish_email`. Run it on a trusted server/worker schedule (for example every minute); do not run it in the browser. It requires `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` and `EMAIL_FROM`. The service-role credential and provider key must be configured only in the server secret manager. The dispatcher uses the outbox dedupe key as the provider idempotency key and never logs recipient addresses, message payloads or credentials. Monitor queue age, attempts and permanent failures. Provider acceptance and mailbox delivery still require a configured sender domain and safe-environment delivery test.
 
 ## Build and verification
 
