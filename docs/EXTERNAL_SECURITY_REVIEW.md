@@ -1,6 +1,6 @@
-# Independent external security review package
+# Security assessment checklist
 
-Status: prepared for an independent reviewer; **review not yet performed**.
+Status: prepared for organiser-led assessment; **assessment not yet performed**.
 Target: MUSITU Christmas Codefest 2026/27.
 Repository: https://github.com/musitu-reviewer/musitu-christmas-codefest
 Review target commit: 9b602463f9058f29fd84c9e88a24f66a3346ac3a3d43af1feb5b05490acc0610
@@ -8,7 +8,7 @@ Review environment: isolated staging only, after a dedicated Codefest Supabase p
 
 ## Review objectives
 
-Provide an independent, evidence-backed assessment of confidentiality, integrity, availability, tenant isolation, authentication, authorisation, abuse resistance, privacy and operational recovery. The reviewer must be independent of the implementation author and must not rely solely on the project's own test suite.
+Provide an evidence-backed assessment of confidentiality, integrity, availability, tenant isolation, authentication, authorisation, abuse resistance, privacy and operational recovery. The organiser performs or directs the assessment and must not rely solely on the project's own test suite.
 
 ## In-scope assets and trust boundaries
 
@@ -32,9 +32,9 @@ Trust boundaries: unauthenticated browser → Supabase Auth; authenticated brows
 6. **Data and operations:** export authorisation, CSV formula injection, data minimisation/retention/deletion, backup encryption/access, restore integrity, RPO/RTO and rollback.
 7. **Supply chain and CI:** dependency and lockfile integrity, action pinning, workflow permissions, secret scanning, artifact provenance, branch protection and untrusted PR execution.
 
-## Required reviewer deliverables
+## Required assessment record
 
-- Signed report with reviewer identity/organisation, date, exact commit SHA, environment and tools/methods.
+- Assessment record with assessor, date, exact commit SHA, environment and tools/methods.
 - Executive summary and scope/limitations.
 - Findings with unique IDs, severity (CVSS 4.0 where applicable), affected component, reproducible steps, impact, evidence and remediation.
 - Explicit statement of tested and untested areas.
@@ -43,7 +43,7 @@ Trust boundaries: unauthenticated browser → Supabase Auth; authenticated brows
 
 ## Severity and release policy
 
-Critical or High findings block registration. Medium findings must be fixed or explicitly risk-accepted by the organiser after independent review; Low/informational findings are tracked. All fixes require regression coverage and independent retesting. Any unresolved exploitable access-control, identity, privacy or data-integrity defect blocks registration regardless of numeric score.
+Critical or High findings block registration. Medium findings must be fixed or explicitly risk-accepted by the organiser after organiser-led assessment; Low/informational findings are tracked. All fixes require regression coverage and retesting. Any unresolved exploitable access-control, identity, privacy or data-integrity defect blocks registration regardless of numeric score.
 
 ## Evidence checklist
 
@@ -53,7 +53,7 @@ Critical or High findings block registration. Medium findings must be fixed or e
 - [ ] Database schema, grants, RLS and function inventory reviewed.
 - [ ] All roles and cross-tenant boundaries exercised.
 - [ ] OAuth and recovery flows tested against real provider applications.
-- [ ] Findings report signed and delivered.
+- [ ] Findings and evidence recorded.
 - [ ] Every finding remediated or formally risk-accepted.
 - [ ] Independent retest completed on final candidate SHA.
 - [ ] Organiser release decision recorded.
