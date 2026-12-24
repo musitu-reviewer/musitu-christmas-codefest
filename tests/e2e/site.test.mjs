@@ -27,7 +27,20 @@ async function visitor(width = 1280) {
   const context = await browser.newContext({ viewport: { width, height: 800 } });
   const page = await context.newPage();
   page.on('pageerror', (e) => problems.push(e.message));
-  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) problems.push(m.text()); });
+  // Expected PostgREST 400 responses are exercised by negative validation and
+  // stale-revision tests. Track HTTP failures separately so only the specific
+  // save_submission validation RPC is exempt; all other failed responses remain visible.
+  page.on('response', (r) => {
+    if (r.status() >= 400 && !/\/rest\/v1\/rpc\/save_submission(?:\?|$)/.test(r.url())) {
+      problems.push(`HTTP ${r.status()} ${r.url()}`);
+    }
+  });
+  page.on('console', (m) => {
+    if (/Content Security Policy/i.test(m.text())) problems.push(m.text());
+    else if (m.type() === 'error' && !/Failed to load resource: the server responded with a status of 400 \(Bad Request\)/.test(m.text())) {
+      problems.push(m.text());
+    }
+  });
   page.on('dialog', (d) => d.accept(d.type() === 'prompt' ? 'Checked by organiser' : undefined));
   return page;
 }
@@ -118,6 +131,11 @@ test('Google and GitHub sign-in complete the PKCE exchange', async () => {
   for (const [label, email] of [['Continue with Google', 'google-user@example.test'], ['Continue with GitHub', 'github-user@example.test']]) {
     const page = await visitor();
     await page.goto(`${server.origin}/app.html`);
+    console.log('# auth page diagnostic', await page.evaluate(() => ({
+      config: window.CODEFEST,
+      app: document.querySelector('#app')?.textContent,
+      scripts: [...document.scripts].map((s) => s.src || 'inline'),
+    })), problems);
     await page.getByRole('button', { name: label }).click();
     await page.getByText(`Signed in as ${email}`).waitFor();
     assert.equal(new URL(page.url()).search, '', 'the code is removed from the address bar');

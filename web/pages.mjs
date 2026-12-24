@@ -30,7 +30,7 @@ ${site ? `<meta property="og:url" content="${esc(`${site}/${file}`)}">
 <meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
-${script ? `<script src="config.js" defer></script>\n<script type="module" src="assets/${script}.js"></script>` : ''}
+${script ? `<script src="config.js"></script>\n<script type="module" src="assets/${script}.js"></script>` : ''}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
