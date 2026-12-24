@@ -21,7 +21,6 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: ci-only-not-a-secret
     steps:
-      # This repository uses SHA-256 object IDs, which actions/checkout failed to fetch.
       - name: Check out
         env:
           TOKEN: ${{ github.token }}
@@ -50,7 +49,6 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: ci-only-not-a-secret
     steps:
-      # This repository uses SHA-256 object IDs, which actions/checkout failed to fetch.
       - name: Check out
         env:
           TOKEN: ${{ github.token }}
@@ -63,8 +61,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      # No lockfile yet: direct versions are pinned in package.json (docs/DECISIONS.md).
       - run: npm install --no-fund
+      - name: Export generated lockfile for repository pinning
+        run: gzip -c package-lock.json | base64 -w0
       - run: npm audit --audit-level=high
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck
@@ -78,7 +77,6 @@ jobs:
       contents: read
       security-events: write
     steps:
-      # This repository uses SHA-256 object IDs, which actions/checkout failed to fetch.
       - name: Check out
         env:
           TOKEN: ${{ github.token }}
@@ -95,7 +93,6 @@ jobs:
   secrets:
     runs-on: ubuntu-24.04
     steps:
-      # This repository uses SHA-256 object IDs, which actions/checkout failed to fetch.
       - name: Check out
         env:
           TOKEN: ${{ github.token }}
