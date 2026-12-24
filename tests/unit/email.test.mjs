@@ -82,7 +82,7 @@ test('a provider limit defers the rest of the batch without using up retries', a
     calls.push(url.split('/').pop());
     if (url.endsWith('/enqueue_deadline_reminders')) return new Response('2');
     if (url.endsWith('/claim_emails')) return new Response(JSON.stringify(rows));
-    if (url.includes('resend.com')) return new Response('{}', { status: 429 });
+    if (new URL(url).hostname === 'api.resend.com') return new Response('{}', { status: 429 });
     return new Response(null, { status: 204 });
   }, { pauseMs: 0 });
   assert.deepEqual(summary, { event: 'email_dispatch', reminders: 2, sent: 0, failed: 0, limited: true });
