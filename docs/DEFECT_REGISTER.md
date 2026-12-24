@@ -17,6 +17,36 @@ This register is based on the Stage 2 private HTML preview reviewed on 24 Decemb
 | CF-011 | Medium | Programme time-of-day, eligibility/age rules, prizes, judges and late policy remain unconfirmed. | Ambiguous participant expectations. | Keep only approved dates and disclose unannounced details; obtain organiser decisions. | Signed-off event decision record. |
 | CF-012 | Medium | Accessibility and real-device performance have not been independently audited. | Excludes participants and degrades mobile experience. | Keyboard, screen-reader, contrast and real-device testing. | axe/WCAG review and representative Android/tablet/desktop checks. |
 
+## Defects found in the implementation (24 December 2026 review)
+
+Each had a reproducing test or reproduction before the fix.
+
+| ID | Severity | Finding | Impact | Fix | Verification |
+|---|---|---|---|---|---|
+| CF-013 | Critical | An entry withdrawn by a moderator could be resubmitted by the entrant. | Moderation had no effect. | `locked` flag and trigger (0004). | tests/db/moderation.test.mjs |
+| CF-014 | High | Disqualifying a team owner left a team nobody could manage. | Team stuck. | Member removed, ownership passes (0004). | Same |
+| CF-015 | High | A disqualified solo entry stayed "submitted". | Disqualified work could be judged. | Entry withdrawn and locked (0004). | Same |
+| CF-016 | High | `invitation_accepted` had no email template. | Every such message failed. | Template added. | tests/unit/email.test.mjs |
+| CF-017 | High | Email showed UTC times labelled Africa/Harare. | Participants told the deadline was 21:59, not 23:59. | Converted to Harare time. | Same |
+| CF-018 | High | Nothing queued deadline reminders or ran the dispatcher. | No reminders or mail. | Scheduled workflow. Not yet run against real services. | Unit test of `run` |
+| CF-019 | High | A provider quota (HTTP 429) used up all retries. | Mail permanently lost. | `defer_email` (0004). | Database and unit tests |
+| CF-020 | High | `sb_` API keys were also sent as bearer tokens, which Supabase documents as rejected. | Sign-in and mail could fail on a new project. | Header rule in client and dispatcher. | Unit test (dispatcher); staging needed |
+| CF-021 | Medium | Email had no link to the site. | Invitees could not find where to accept. | Dashboard link added. | Unit test |
+| CF-022 | Medium | Hand-written sign-in code. | Unmaintained security code. | Replaced with `@supabase/auth-js`. | Browser tests (simulated provider) |
+| CF-023 | High | Every re-save of a submitted entry emailed the whole team (up to 240 an hour). | Email quota exhausted. | One receipt per person per hour (0004). | tests/db/moderation.test.mjs |
+| CF-024 | Medium | Team names could carry web addresses into invitations; no per-recipient cap. | Phishing and spam. | Stricter names, three invitations per address per day, unsent mail cancelled. | Same |
+| CF-025 | Medium | Deleting an account could leave an empty team with a submitted entry, and queued mail. | Ghost entry judged; data retained. | Team closed, mail purged. | Same |
+| CF-026 | Medium | Withdrawing first prevented disqualification. | Rule-breaker could re-register. | Withdrawn people can be disqualified. | Same |
+| CF-027 | Medium | All teammates could read invitee addresses. | Contradicted the privacy page. | Owner, invitee and admins only. | Same |
+| CF-028 | Low | A locked draft could never be restored. | Entry stuck. | Restore unlocks it. | Same |
+
+Open: a moderator lock applies to one entry. A person can start another by changing team, so
+disqualify the person when that matters. CF-012 is partly addressed by automated axe checks;
+screen-reader and real-device testing remain.
+
+The Stage 2 prototype is not in this repository, so CF-001 to CF-007 and CF-010 could not be
+re-checked in this review.
+
 ## Existing repository work and evidence
 
 - `feat/database` contains PostgreSQL migrations, RLS policies and database tests.

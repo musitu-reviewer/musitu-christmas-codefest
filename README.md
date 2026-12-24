@@ -22,7 +22,7 @@ This repository is under active implementation. Open pull requests contain the i
 Requirements: Node.js 22.18+, PostgreSQL 16 and Playwright Chromium for browser tests.
 
 ```sh
-npm install
+npm ci
 npm run typecheck
 npm run lint
 npm run test:unit
@@ -39,6 +39,7 @@ The static build consumes `SUPABASE_URL`, `SUPABASE_ANON_KEY` (publishable key o
 
 ## Documentation
 
+- [Launch runbook](docs/LAUNCH.md)
 - [Architecture and decisions](docs/DECISIONS.md)
 - [Defect register](docs/DEFECT_REGISTER.md)
 - [Operations](docs/OPERATIONS.md)

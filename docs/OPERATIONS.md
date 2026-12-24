@@ -26,12 +26,18 @@ Do not run production migrations until an authorised operator approves the chang
 
 ## Email outbox
 
-Database functions enqueue messages. `node scripts/dispatch-email.mjs` claims a bounded batch using `claim_emails`, sends branded templates through Resend and records delivery outcomes with `finish_email`. Run it on a trusted server/worker schedule (for example every minute); do not run it in the browser. It requires `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` and `EMAIL_FROM`. The service-role credential and provider key must be configured only in the server secret manager. The dispatcher uses the outbox dedupe key as the provider idempotency key and never logs recipient addresses, message payloads or credentials. Monitor queue age, attempts and permanent failures. Provider acceptance and mailbox delivery still require a configured sender domain and safe-environment delivery test.
+Database functions enqueue messages. `node scripts/dispatch-email.mjs` claims a bounded batch using `claim_emails`, sends branded templates through Resend and records delivery outcomes with `finish_email`. `.github/workflows/email.yml` runs it every five minutes once enabled; do not run it in the browser. It requires `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM` and `SITE_URL`. The service-role credential and provider key must be configured only in the server secret manager. The dispatcher uses the outbox dedupe key as the provider idempotency key and never logs recipient addresses, message payloads or credentials. Monitor queue age, attempts and permanent failures. Provider acceptance and mailbox delivery still require a configured sender domain and safe-environment delivery test.
+
+A message that fails five times is no longer retried. After fixing the cause, requeue in the SQL editor:
+
+```sql
+update public.email_outbox set attempts = 0, next_attempt_at = now() where sent_at is null and attempts >= 5;
+```
 
 ## Build and verification
 
 - Node.js 22.18 or later.
-- `npm install`
+- `npm ci`
 - `npm run typecheck`
 - `npm run lint`
 - `npm run test:unit`

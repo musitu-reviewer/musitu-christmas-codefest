@@ -45,8 +45,8 @@ async function participants(body: HTMLElement) {
     results.replaceChildren(
       table(`Participants ${query.p_offset + 1} to ${query.p_offset + rows.length}`, ['Name', 'Email', 'Status', 'Track', 'Team', 'Action'], rows.map((p) => [
         p.display_name, p.email ?? 'Hidden', p.status, p.track ?? '', p.team ?? '',
-        p.status === 'withdrawn' ? '' : h('div', {},
-          p.status === 'registered'
+        h('div', {},
+          p.status !== 'disqualified'
             ? moderate(`Disqualify ${p.display_name}`, 'admin_set_participant_status', { p_user: p.user_id, p_status: 'disqualified' }, load)
             : moderate(`Reinstate ${p.display_name}`, 'admin_set_participant_status', { p_user: p.user_id, p_status: 'registered' }, load),
           p.team ? moderate(`Remove ${p.display_name} from team`, 'admin_remove_member', { p_user: p.user_id }, load) : null)])),

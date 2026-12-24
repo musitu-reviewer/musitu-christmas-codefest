@@ -105,7 +105,7 @@ function entry(d: any) {
   const area = (k: string, max: number) => h('textarea', { name: k, maxlength: max }, v(k));
   const status = !s ? 'Not started' : s.status === 'submitted'
     ? `Submitted ${harare(s.submitted_at)}${s.is_late ? ', late' : ''} (revision ${s.revision})`
-    : `${s.status === 'draft' ? 'Draft, not yet submitted' : 'Withdrawn'} (revision ${s.revision})`;
+    : `${s.status === 'draft' ? 'Draft, not yet submitted' : s.locked ? 'Withdrawn by organisers; contact support' : 'Withdrawn'} (revision ${s.revision})`;
   let revision: number = draft?.revision ?? s?.revision ?? 0;
 
   const f = form('Submit project', async (data, by) => {
