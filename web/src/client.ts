@@ -25,14 +25,20 @@ function supabase(): ReturnType<typeof createClient> {
   if (!client) {
     const { supabaseUrl, anonKey } = config();
     client = createClient(supabaseUrl, anonKey, {
-      auth: { flowType: 'pkce', autoRefreshToken: true, persistSession: true, detectSessionInUrl: true },
+      auth: {
+        flowType: 'pkce',
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: true,
+      },
     });
   }
   return client;
 }
 
 function fail(error: { code?: string; message?: string }): never {
-  throw new ApiError(error.code || error.message || 'other');
+  const code = error.code || error.message || 'other';
+  throw new ApiError(code);
 }
 
 const here = () => location.origin + location.pathname;
@@ -45,14 +51,16 @@ export async function session(): Promise<Session | null> {
 
 export async function signInWith(provider: 'google' | 'github'): Promise<void> {
   const { error } = await supabase().auth.signInWithOAuth({
-    provider, options: { redirectTo: here() },
+    provider,
+    options: { redirectTo: here(), queryParams: provider === 'google' ? { access_type: 'online' } : undefined },
   });
   if (error) fail(error);
 }
 
 export async function sendSignInLink(email: string): Promise<void> {
   const { error } = await supabase().auth.signInWithOtp({
-    email, options: { emailRedirectTo: here(), shouldCreateUser: true },
+    email,
+    options: { emailRedirectTo: here(), shouldCreateUser: true },
   });
   if (error) fail(error);
 }
@@ -86,7 +94,7 @@ export async function select<T = any>(query: string): Promise<T[]> {
   const [table, raw = ''] = query.split('?');
   if (!table || !/^[a-z][a-z0-9_]*$/.test(table)) throw new ApiError('bad_request');
   const params = new URLSearchParams(raw);
-  let request = (supabase() as any).from(table).select(params.get('select') ?? '*');
+  let request = supabase().from(table).select(params.get('select') ?? '*');
   const order = params.get('order');
   if (order) {
     const [column, direction] = order.split('.');
