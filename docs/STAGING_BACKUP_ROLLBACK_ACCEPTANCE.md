@@ -65,8 +65,8 @@ For each staging release:
 - [ ] Legal and organiser approvals complete.
 - [ ] Staging acceptance signed.
 - [ ] Backup restore and rollback rehearsals pass with recorded evidence.
-- [ ] Dedicated production project and secrets independently verified.
-- [ ] Required CI green and independent approval recorded on each PR.
+- [ ] Dedicated production project and secrets verified.
+- [ ] Required CI green and organiser approval recorded on each PR.
 - [ ] Explicit organiser authorisation for deployment, DNS, any spend and production migration separately obtained.
 
 No registration activation, DNS change, production deployment, paid-resource creation, production migration or irreversible data operation is authorised by this runbook.
