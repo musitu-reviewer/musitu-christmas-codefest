@@ -35,6 +35,63 @@ jobs:
         with:
           node-version: 22
       - run: bash scripts/test-db.sh
+  web:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: ci-only-not-a-secret
+    steps:
+      # This repository uses SHA-256 object IDs, which actions/checkout failed to fetch.
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git config --global http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git clone --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git fetch origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          git config --global --unset http.extraheader
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # No lockfile yet: direct versions are pinned in package.json (docs/DECISIONS.md).
+      - run: npm install --no-fund
+      - run: npm audit --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run test:e2e
+      - run: npm run build
+  codeql:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      # This repository uses SHA-256 object IDs, which actions/checkout failed to fetch.
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git config --global http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git clone --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git fetch origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          git config --global --unset http.extraheader
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@v3
   secrets:
     runs-on: ubuntu-24.04
     steps:

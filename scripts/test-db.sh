@@ -20,4 +20,5 @@ export PGDATABASE=codefest_test
 psql -d postgres -q -v ON_ERROR_STOP=1 -c "drop database if exists $PGDATABASE" -c "create database $PGDATABASE"
 psql -q -v ON_ERROR_STOP=1 -f tests/db/supabase-shim.sql
 for f in supabase/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -f "$f"; done
-node --test --test-concurrency=1 tests/db/*.test.mjs
+if [ $# -eq 0 ]; then set -- tests/db/*.test.mjs; fi
+node --test --test-concurrency=1 "$@"
