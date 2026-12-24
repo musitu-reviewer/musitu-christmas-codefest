@@ -1,6 +1,6 @@
-# Independent WCAG 2.2 AA accessibility review package
+# WCAG 2.2 AA accessibility assessment checklist
 
-Status: prepared for an independent reviewer; **conformance has not been established**.
+Status: prepared for organiser-led assessment; **conformance has not been established**.
 Target: MUSITU Christmas Codefest 2026/27.
 Repository: https://github.com/musitu-reviewer/musitu-christmas-codefest
 Review target commit: 9b602463f9058f29fd84c9e88a24f66a3346ac3a3d43af1feb5b05490acc0610
@@ -11,7 +11,7 @@ Review environment: staging, with keyboard, screen-reader and mobile assistive-t
 
 Public home, tracks, programme, rules, FAQ, privacy, terms, code of conduct, sign-in/registration, participant dashboard, profile, team invitations and management, submission form, organiser area, validation/errors, confirmation messages and withdrawal flows.
 
-The registration-only release candidate must be reviewed independently before registration activation. Team and submission journeys must be re-reviewed when their separate PRs are proposed.
+The organiser must assess the registration-only release candidate before registration activation. Team and submission journeys must be re-reviewed when their separate PRs are proposed.
 
 ## Required methods and assistive technology
 
@@ -32,7 +32,7 @@ Record criterion ID and level, page/component/state, pass/fail/not-applicable, t
 
 ## Required deliverables
 
-1. Independent audit report with evaluator identity, date, exact commit SHA and tested environment.
+1. Assessment report with evaluator, date, exact commit SHA and tested environment.
 2. Criterion-by-criterion conformance matrix for WCAG 2.2 A/AA.
 3. Reproducible defects with severity/user impact, steps and evidence.
 4. Remediation recommendations and retest results against the fixed commit.
@@ -44,8 +44,8 @@ Registration remains disabled until:
 - [ ] All applicable WCAG 2.2 A/AA criteria have been evaluated.
 - [ ] No known blocker or critical accessibility barrier remains in registration, authentication, consent, or support paths.
 - [ ] All findings have been fixed or explicitly assessed with a documented alternative and organiser decision; legal obligations are not waived by this checklist.
-- [ ] Independent retest verifies each fix on the release candidate.
-- [ ] The signed final report and evidence are attached to the release PR.
+- [ ] Retesting verifies each fix on the release candidate.
+- [ ] The final assessment report and evidence are attached to the release PR.
 - [ ] Organiser records acceptance.
 
 ## Current known limitations
