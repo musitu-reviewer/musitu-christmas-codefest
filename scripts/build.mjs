@@ -24,7 +24,7 @@ for (const file of ['styles.css', 'favicon.svg', 'og.png']) {
 }
 writeFileSync(`${out}/config.js`, `window.CODEFEST = ${JSON.stringify({
   supabaseUrl: env.SUPABASE_URL ?? '', anonKey: env.SUPABASE_ANON_KEY ?? '',
-})};\\n`);
+})};\n`);
 
 const api = env.SUPABASE_URL ? ` ${new URL(env.SUPABASE_URL).origin}` : '';
 writeFileSync(`${out}/_headers`, `/*
