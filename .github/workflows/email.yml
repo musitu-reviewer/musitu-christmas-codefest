@@ -1,0 +1,39 @@
+# Sends queued event email. Off until the repository variable EMAIL_DISPATCH_ENABLED is "true".
+# Secrets live in the "production" environment. A failed run means mail needs attention.
+name: Email dispatch
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: email-dispatch
+  cancel-in-progress: false
+jobs:
+  dispatch:
+    if: vars.EMAIL_DISPATCH_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 10
+    steps:
+      # This repository uses SHA-256 object IDs, which actions/checkout failed to fetch.
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git config --global http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git clone --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git fetch origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          git config --global --unset http.extraheader
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/dispatch-email.mjs
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}

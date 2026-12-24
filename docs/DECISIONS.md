@@ -25,7 +25,7 @@ Decision record current as of 24 December 2026. This document separates approved
 | Hosting | Static hosting/CDN compatible with generated `dist/` and response headers | Provider selection and production DNS remain deployment decisions. |
 | CI | GitHub Actions, Node 22, PostgreSQL 16, type/lint/unit/browser/database checks | Reproducible verification; do not claim provider integration from mocks. |
 
-The current browser auth client is a temporary hand-written PKCE implementation. Replace it with the supported `@supabase/supabase-js` client before production; do not expand bespoke authentication code.
+Browser sign-in uses the maintained `@supabase/auth-js` library (PKCE), bundled with esbuild; only the dashboard and organiser pages load script. Entries take links, not file uploads, which avoids hosting untrusted files.
 
 ## Configuration boundaries
 

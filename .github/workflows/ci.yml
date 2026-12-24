@@ -63,8 +63,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      # No lockfile yet: direct versions are pinned in package.json (docs/DECISIONS.md).
-      - run: npm install --no-fund
+      - run: npm ci --no-fund
       - run: npm audit --audit-level=high
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck

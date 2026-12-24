@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { statSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { AxeBuilder } from '@axe-core/playwright';
 import { gateway } from './gateway.mjs';
 import { sql, q, window } from '../db/helpers.mjs';
 
@@ -10,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const root = new URL('../..', import.meta.url);
 const PORT = 8799;
 const build = (env) => execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: root, env: { ...process.env, ...env } });
-const PAGES = ['index.html', 'rules.html', 'faq.html', 'privacy.html', 'terms.html', 'conduct.html', 'app.html', 'admin.html'];
+const PAGES = ['404.html', 'index.html', 'rules.html', 'faq.html', 'privacy.html', 'terms.html', 'conduct.html', 'app.html', 'admin.html'];
 
 let browser, server;
 const problems = [];
@@ -80,6 +81,19 @@ test('every page fits small phones to desktops with readable text and working li
     }
     await page.context().close();
   }
+});
+
+/** Automated WCAG 2.x A/AA rules. Automation cannot replace a screen-reader check. */
+const axe = async (page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze())
+  .violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`);
+
+test('axe finds no WCAG A or AA violations on any page', async () => {
+  const page = await visitor(390);
+  for (const file of PAGES) {
+    await page.goto(`${server.origin}/${file}`, { waitUntil: 'networkidle' });
+    assert.deepEqual(await axe(page), [], file);
+  }
+  await page.context().close();
 });
 
 test('the skip link is the first thing a keyboard reaches', async () => {
@@ -154,6 +168,7 @@ test('register, form a team, submit, and keep outsiders out', async () => {
   await ada.getByRole('button', { name: 'Submit project' }).click();
   await status(ada, 'Project submitted (revision 1)');
   assert.deepEqual(await audit(ada), clean, 'signed-in dashboard');
+  assert.deepEqual(await axe(ada), [], 'signed-in dashboard');
 
   await ben.reload();
   assert.equal(await ben.getByLabel('Project title').inputValue(), hostile);
@@ -197,6 +212,7 @@ test('register, form a team, submit, and keep outsiders out', async () => {
   const [download] = await Promise.all([org.waitForEvent('download'), org.getByRole('button', { name: 'Download participants' }).click()]);
   assert.equal(download.suggestedFilename(), 'codefest-participants.csv');
   assert.deepEqual(await audit(org), clean, 'organiser area');
+  assert.deepEqual(await axe(org), [], 'organiser area');
 
   await ada.reload();
   await ada.getByText('We start on 2 January.').waitFor();

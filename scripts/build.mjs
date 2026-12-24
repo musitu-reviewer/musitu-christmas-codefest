@@ -2,7 +2,7 @@
 //   SUPABASE_URL, SUPABASE_ANON_KEY  connect sign-in and data; omit to show "not open yet"
 //   SITE_URL                          absolute address, used for social sharing tags
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { buildSync } from 'esbuild';
 import { layout, pages } from '../web/pages.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -39,5 +39,8 @@ writeFileSync(`${out}/_headers`, `/*
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 `);
 
-execFileSync('tsc', ['-p', `${root}tsconfig.json`], { stdio: 'inherit' });
+buildSync({
+  entryPoints: [`${root}web/src/app.ts`, `${root}web/src/admin.ts`],
+  outdir: `${out}/assets`, bundle: true, splitting: true, format: 'esm', target: 'es2022', minify: true, legalComments: 'eof',
+});
 console.log(`Built ${out}`);

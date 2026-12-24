@@ -30,6 +30,7 @@ export const MESSAGES: Record<string, string> = {
   not_a_member: 'That person is not an active member of the team.',
   submissions_not_open: 'Entries open when the event starts on 2 January.',
   deadline_passed: 'The submission deadline has passed.',
+  entry_locked: 'Organisers have withdrawn this entry, so it cannot be changed. Contact support.',
   stale_revision: 'A newer version was saved. Copy your changes, reload the page and apply them again.',
   field_too_long: 'One of the fields is too long.',
   invalid_url: 'Web addresses must be public https:// links.',

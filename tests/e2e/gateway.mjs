@@ -62,7 +62,7 @@ export async function gateway(port) {
       const ok = c && createHash('sha256').update(data.code_verifier).digest('base64url') === c.challenge;
       if (!ok) return send(400, { error_code: 'bad_code_verifier' });
       codes.delete(data.auth_code);
-      return send(200, { access_token: `test.${c.user}`, refresh_token: 'r', expires_in: 3600 });
+      return send(200, { access_token: `test.${c.user}`, token_type: 'bearer', refresh_token: 'r', expires_in: 3600, user: { id: c.user } });
     }
     if (url.pathname === '/auth/v1/logout') return send(204);
 

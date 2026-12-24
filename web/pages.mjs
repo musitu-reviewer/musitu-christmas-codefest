@@ -109,6 +109,9 @@ export function pages(event) {
   <p class="actions"><a class="button" href="app.html">Register</a></p>
 </section>` },
 
+    { file: '404.html', title: 'Page not found', description: 'This page does not exist.', body: `<h1>Page not found</h1>
+<p>That address does not match a page. <a href="index.html">Go to the home page</a> or email ${mail}.</p>` },
+
     { file: 'rules.html', title: 'Rules and judging', description: 'Competition rules and judging criteria.', body: `<h1>Rules and judging</h1>${draft}
 <h2>Entering</h2><ul>
 <li>Enter as an individual or as a team of at most ${event.maxTeamSize} people.</li>

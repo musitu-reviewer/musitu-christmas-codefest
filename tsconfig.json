@@ -6,11 +6,11 @@
     "lib": ["es2023", "dom", "dom.iterable"],
     "types": [],
     "strict": true,
+    "skipLibCheck": true,
     "noUncheckedIndexedAccess": true,
-    "rewriteRelativeImportExtensions": true,
-    "erasableSyntaxOnly": true,
-    "rootDir": "web/src",
-    "outDir": "dist/assets"
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "erasableSyntaxOnly": true
   },
   "include": ["web/src"]
 }
