@@ -17,15 +17,13 @@ Decision record current as of 24 December 2026. This document separates approved
 
 | Concern | Choice | Rationale / boundary |
 |---|---|---|
-| Public frontend | Static HTML generated from TypeScript/JavaScript source and central JSON configuration | Small payload, CDN-friendly, no unnecessary client framework/runtime. |
-| Identity | Supabase Auth with Google, GitHub and email OTP | Managed OAuth/verification/recovery; no bespoke password handling. |
+| Public frontend | Static HTML generated from TypeScript/JavaScript source and central JSON configuration | CDN-friendly; no unnecessary client framework/runtime. |
+| Identity | Official `@supabase/supabase-js` client; Google, GitHub and email OTP | SDK owns PKCE, session persistence, refresh, callback exchange and sign-out. |
 | Relational data | Supabase PostgreSQL with committed SQL migrations | Transactions, constraints, row-level security and auditable schema history. |
-| Application boundary | Typed browser client calling narrowly granted PostgREST RPCs | Client has no direct table writes; security rules live in the database. |
-| Email | PostgreSQL outbox plus server-side dispatcher and transactional provider | Durable retryable delivery; provider credentials never enter browser assets. |
+| Application boundary | Browser SDK calls narrowly granted PostgREST RPCs | Client has no direct table writes; security rules live in the database. |
+| Email | PostgreSQL outbox, server-only Resend dispatcher and scheduled GitHub Actions worker | Durable retries; credentials never enter browser assets. |
 | Hosting | Static hosting/CDN compatible with generated `dist/` and response headers | Provider selection and production DNS remain deployment decisions. |
-| CI | GitHub Actions, Node 22, PostgreSQL 16, type/lint/unit/browser/database checks | Reproducible verification; do not claim provider integration from mocks. |
-
-The current browser auth client is a temporary hand-written PKCE implementation. Replace it with the supported `@supabase/supabase-js` client before production; do not expand bespoke authentication code.
+| CI | GitHub Actions, Node 22, PostgreSQL 16, type/lint/unit/browser/database checks | Reproducible verification; mocks do not prove provider integration. |
 
 ## Configuration boundaries
 
@@ -34,12 +32,21 @@ Event facts are centrally configured in `config/event.json` and mirrored by the 
 ## Decisions still required from the organiser
 
 1. Confirm exact registration opening/closing, submission deadline, judging and results times. Dates and timezone are approved; exact times are not.
-2. Confirm eligibility, age/guardian requirements, geographic restrictions and disqualification/appeal process.
-3. Approve final privacy notice, terms and code of conduct with appropriate legal review.
-4. Confirm prize descriptions, amounts and fulfilment conditions before publishing any prize claim.
-5. Confirm judges and conflict-of-interest process before naming anyone.
+2. Confirm eligibility, minimum age, guardian/consent requirements, geographic restrictions and disqualification/appeal process.
+3. Approve final privacy notice, terms and code of conduct after qualified legal review.
+4. Confirm prize descriptions, amounts, fulfilment conditions, taxes and eligibility before publishing prize claims.
+5. Confirm judges, selection process and conflict-of-interest policy before naming anyone.
 6. Approve late-submission policy and whether any grace period exists.
-7. Confirm transactional email sender/domain and hosting provider.
-8. Confirm data-retention period and deletion process with legal review.
+7. Confirm sender name/address/domain and production hosting provider.
+8. Confirm data-retention period, deletion process and contact for privacy requests.
+9. Confirm organiser contact and incident escalation owner.
 
-No sponsor, judge, prize value, partnership, registration count or production deployment is assumed by this record.
+No sponsor, judge, prize value, partnership, registration count or production deployment is assumed by this record. Draft legal pages are not legal approval.
+
+## External acceptance dependencies
+
+- OAuth: create Google and GitHub OAuth applications, configure the Supabase callback URI and exact site redirect allowlist, then complete fresh-user, returning-user, cancellation, denied-consent, same-browser PKCE and sign-out tests.
+- Supabase: use a dedicated Codefest non-production project; apply every migration in order; inspect migration history, schema, grants and RLS using separate anon, participant, moderator and admin sessions.
+- Email: verify the sending domain in Resend, configure the sender, set GitHub Actions secrets/variables, and deliver test messages to controlled inboxes. Verify retries, duplicate suppression, bounces and provider rate limiting.
+- Independent review: obtain a reviewer not involved in implementation for security and WCAG 2.2 AA accessibility. Record findings and retest evidence.
+- Release: enforce branch rules, require independent review and all mandatory checks, rehearse deploy and hosting rollback, and document database recovery separately.
