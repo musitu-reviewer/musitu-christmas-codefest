@@ -65,3 +65,28 @@ Record the result of each with the date:
 Merge the reviewed pull requests, apply migrations to production after a backup, deploy that
 commit, smoke-test. To roll back the site, redeploy the previous build in the host. Migrations are
 not reversed: fix forward with a new migration, or restore the backup if data is damaged.
+
+
+## 8. Repository protections and independent acceptance
+
+Before merging into `main`, a repository administrator must configure and verify a GitHub ruleset for the default branch. Do not treat this checklist as evidence that protection is already enabled.
+
+- Require pull requests; prohibit direct pushes, force pushes and branch deletion.
+- Require at least one approval from a reviewer other than the author; dismiss stale approvals after new commits.
+- Require the `database`, `web`, `codeql` and `secrets` checks to pass, and require conversation resolution.
+- Require signed commits if signing is configured and can be maintained without blocking emergency recovery.
+- Apply the ruleset to `main`; document any bypass actors and keep the bypass list minimal.
+- Verify the ruleset in GitHub Settings → Rules → Rulesets and test that a direct push to `main` is rejected.
+
+As of this run, the connected GitHub integration cannot administer or verify repository rulesets. A repository administrator must provide confirmation. Do not claim branch protection is active until that evidence exists.
+
+The PR sequence is stacked: merge #5, then #6, then #7, then #9. Retarget the next PR only after its base has merged and re-run all required checks. Do not merge #9 directly into `main` while its declared base remains `feat/operations-docs-email`.
+
+### Independent review record
+
+- Automated CI on PR #9 completed successfully: PostgreSQL migration/database tests, browser tests, axe WCAG A/AA checks, type checking, lint, build, CodeQL and secret scanning.
+- The separate implementation review recorded in PR #9 reports six database/security findings fixed with regression tests. This is not a substitute for an independent human penetration test or external security sign-off.
+- axe automated checks passed for the nine public/dashboard/admin pages. Screen-reader testing, keyboard testing beyond the skip-link check, and real-device testing remain release gates.
+- Record reviewer identity, date, scope, findings, remediation commits and retest evidence before marking the independent reviews complete.
+
+Production deployment, DNS changes and hosted migrations remain blocked until the organiser explicitly authorises the specific environment and release commit.
