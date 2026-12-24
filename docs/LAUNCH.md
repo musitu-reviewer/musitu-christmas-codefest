@@ -1,8 +1,10 @@
 # Launch runbook
 
-Written 24 December 2026. The event opens 2 January 2027. Nothing here has been done yet: no
-Supabase project, OAuth app, email domain or host is configured. Each step needs an account
-owned by the organiser and explicit authorisation. Prices and limits change; check them.
+Written 24 December 2026. The event opens 2 January 2027. No Codefest Supabase project,
+OAuth application or hosting environment is configured. The connected Resend account already has
+the `mftintelligence.com` sending domain verified and sending enabled, but no Codefest-specific
+sender, API key or GitHub environment secrets have been configured. Each remaining step needs an
+account owned by the organiser and explicit authorisation. Prices and limits change; check them.
 
 ## 0. Decide first
 - Exact times of day, eligibility and minimum age, late policy, data retention (docs/DECISIONS.md).
@@ -37,11 +39,17 @@ owned by the organiser and explicit authorisation. Prices and limits change; che
 - Consider CAPTCHA protection. It needs a small code change and is not implemented.
 
 ## 4. Event email
-1. Verify a sending domain with Resend (SPF, DKIM, DMARC).
-2. In GitHub → Settings → Environments → `production` (restrict it to `main`), add secrets
-   `SUPABASE_SERVICE_ROLE_KEY` (a Supabase secret key) and `RESEND_API_KEY`.
-3. Add repository variables `SUPABASE_URL`, `SITE_URL`, `EMAIL_FROM`, then `EMAIL_DISPATCH_ENABLED=true`.
-4. `.github/workflows/email.yml` then runs every five minutes. GitHub may delay scheduled runs.
+1. Use the already-verified Resend domain `mftintelligence.com`. Confirm the approved sender
+   address (for example, a dedicated `events@` address) and reply-to mailbox with the organiser.
+2. Create a dedicated **sending-access** API key restricted to that domain; do not reuse an
+   unrelated full-access key. Add it as `RESEND_API_KEY` in the GitHub `production` environment.
+3. In GitHub → Settings → Environments → `production` (restrict it to `main`), add
+   `SUPABASE_SERVICE_ROLE_KEY` (a Supabase secret key). Add repository variables
+   `SUPABASE_URL`, `SITE_URL`, `EMAIL_FROM`, then `EMAIL_DISPATCH_ENABLED=true`.
+4. Resend currently reports limits of 100 emails/day and 3,000/month (checked 24 December 2026).
+   Confirm whether that capacity is sufficient for registration peaks, sign-in links, invitations
+   and reminders before enabling dispatch; request a higher limit or suitable plan if needed.
+5. `.github/workflows/email.yml` then runs every five minutes. GitHub may delay scheduled runs.
    It queues deadline reminders in the final 24 hours, and a run fails if any message fails.
 
 ## 5. Website
