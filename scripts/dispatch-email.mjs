@@ -57,6 +57,9 @@ async function request(url, key, body, fetchImpl) {
 export async function dispatchBatch(env = process.env, fetchImpl = fetch, limit = 20) {
   for (const key of required) if (!env[key]) throw new Error(`missing_env:${key}`);
   const base = env.SUPABASE_URL.replace(/\/$/, '');
+  // Queue the deadline reminder window before claiming due messages. The database
+  // dedupe key makes this safe to run every five minutes.
+  await request(`${base}/rest/v1/rpc/enqueue_deadline_reminders`, env.SUPABASE_SERVICE_ROLE_KEY, {}, fetchImpl);
   const rows = await request(`${base}/rest/v1/rpc/claim_emails`, env.SUPABASE_SERVICE_ROLE_KEY,
     { p_limit: Math.min(Math.max(Number(limit) || 20, 1), 100) }, fetchImpl);
   if (!Array.isArray(rows)) throw new Error('invalid_outbox_response');
