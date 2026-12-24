@@ -39,7 +39,7 @@ export async function gateway(port) {
   };
 
   const functions = Object.fromEntries(sql(`select proname || '|' || prorettype::regtype || '|' || proretset
-    from pg_proc where pronamespace = 'public'::regnamespace`).split('\\n').map((l) => {
+    from pg_proc where pronamespace = 'public'::regnamespace`).split('\n').map((l) => {
     const [name, ret, set] = l.split('|');
     return [name, { ret, set: set === 'true' }];
   }));
@@ -98,7 +98,7 @@ export async function gateway(port) {
         if (!r.ok) return send(400, { code: 'P0001', message: /ERROR: {2}(.*)/.exec(r.err)?.[1] });
         return fn.ret === 'void' ? send(204) : send(200, r.out || 'null');
       }
-      const table = /^\\/rest\\/v1\\/(tracks|event_settings|audit_log)$/.exec(url.pathname)?.[1];
+      const table = /^\/rest\/v1\/(tracks|event_settings|audit_log)$/.exec(url.pathname)?.[1];
       if (table) {
         const order = table === 'audit_log' ? 'order by id desc limit 100' : table === 'tracks' ? 'order by id' : '';
         const r = await asAsync(user, `select coalesce(json_agg(t), '[]') from (select * from public.${table} ${order}) t`);
