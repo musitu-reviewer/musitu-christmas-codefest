@@ -30,7 +30,8 @@ ${site ? `<meta property="og:url" content="${esc(`${site}/${file}`)}">
 <meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
-${script ? `<script src="config.js" defer></script>\n<script type="module" src="assets/${script}.js"></script>` : ''}
+${script ? `<script src="config.js"></script>
+<script type="module" src="assets/${script}.js"></script>` : ''}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -60,7 +61,6 @@ const rubric = (event) => `<table><caption>Judging criteria</caption>
 export function pages(event) {
   const provisional = event.timesConfirmed ? '' : ' (time of day to be confirmed)';
   const mail = `<a href="mailto:${esc(event.support)}">${esc(event.support)}</a>`;
-  // One cell per day from 2 to 12 January.
   const days = Array.from({ length: 11 }, (_, i) => {
     const d = i + 2;
     const kind = d <= 9 ? 'build' : 'judge';
@@ -135,38 +135,50 @@ ${event.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p
 <tr><th scope="row">Display name</th><td>To show teammates and organisers who you are</td></tr>
 <tr><th scope="row">Country (optional)</th><td>To understand international participation</td></tr>
 <tr><th scope="row">Team preference and track</th><td>To plan the event</td></tr>
-<tr><th scope="row">Kiro interest (optional)</th><td>To know who wants information about Kiro. It never affects judging</td></tr>
-<tr><th scope="row">Team, invitations and project entry, with its revision history</th><td>To run the competition</td></tr></tbody></table>
-<p>Inviting someone stores the email address you enter.</p>
-<h2>Who sees it</h2><p>Teammates see your display name. Organisers see registration and entry data; only administrators see email addresses and can export data. Hosting, database, sign-in and email providers process data for the organiser. Data is not sold.</p>
-<h2>Your browser</h2><p>Your sign-in session is kept in this browser's local storage until you sign out. The site sets no advertising or analytics cookies.</p>
-<h2>Retention and your rights</h2><p>Proposed retention: personal data is deleted or anonymised within six months of the results, except what is needed to record winners. You can withdraw from your dashboard, and ask ${mail} for a copy, correction or deletion of your data.</p>` },
+<tr><th scope="row">Kiro interest (optional)</th><td>To know who wants information about Kiro</td></tr>
+<tr><th scope="row">Team membership, invitations and project entries</th><td>To run the competition</td></tr>
+<tr><th scope="row">Sign-in and security events</th><td>To protect accounts and investigate abuse</td></tr>
+</tbody></table>
+<h2>Service providers and international access</h2>
+<p>The platform is intended to use Supabase for identity and database services, a transactional email provider for event messages, and a static hosting provider. Final provider names, processing locations and contractual terms must be confirmed before launch. Google and GitHub sign-in are optional alternatives to email sign-in; their own privacy terms apply.</p>
+<h2>Retention and your choices</h2>
+<p>Retention periods and deletion procedures are awaiting organiser and legal approval. Contact ${mail} to request access, correction or deletion, or to raise a privacy concern. Some records may need to be retained where lawfully required for event integrity, security or dispute resolution; this must be confirmed before launch.</p>
+<h2>Cookies and local storage</h2>
+<p>Authentication uses browser storage managed by Supabase Auth to maintain your signed-in session. The event site does not currently use advertising cookies. Confirm the final cookie and analytics inventory before launch.</p>
+<h2>Children</h2>
+<p>Minimum age and guardian consent requirements have not yet been approved. Do not open registration until the organiser has published the eligibility and consent rules.</p>
+<h2>Contact</h2><p>Privacy contact: ${mail}. The legal identity and address of the data controller must be added before publication.</p>` },
 
-    { file: 'terms.html', title: 'Terms of participation', description: 'Terms for taking part.', body: `<h1>Terms of participation</h1>${draft}
-<ol>
-<li>By registering you agree to these terms, the <a href="rules.html">rules</a> and the <a href="conduct.html">code of conduct</a>.</li>
-<li>Give accurate information and keep one account.</li>
-<li>Submit only work you have the right to submit, and credit third-party code, data and models.</li>
-<li>You keep ownership of your project.</li>
-<li>The organiser may disqualify entries that break the rules, and records the reason.</li>
-<li>Eligibility limits, age requirements, prize conditions and governing law are still to be confirmed by the organiser.</li>
-<li>You can withdraw at any time from your dashboard. Questions: ${mail}.</li>
-</ol>` },
+    { file: 'terms.html', title: 'Terms', description: 'Participation terms.', body: `<h1>Terms of participation</h1>${draft}
+<p>By registering, you agree to follow these terms and the <a href="conduct.html">code of conduct</a>.</p>
+<h2>Eligibility</h2><p>Eligibility, minimum age, guardian consent, country restrictions and organiser discretion are pending approval. These terms are not final until those decisions are published.</p>
+<h2>Your work and intellectual property</h2><p>You keep ownership of your work. You grant the organiser permission to review and demonstrate your submission for judging and event promotion, subject to your approval of any promotional use that identifies you or includes non-public information. Final licensing and publicity terms require legal review.</p>
+<h2>Fair participation</h2><p>Do not misrepresent authorship, copy another entrant's work, interfere with another team, exploit the platform or submit unlawful or harmful material. The organiser may investigate credible reports and apply proportionate action under a published process.</p>
+<h2>Submissions and judging</h2><p>Submission requirements and judging criteria are published in the <a href="rules.html">competition rules</a>. Judges, conflicts, appeals, late submissions and prize fulfilment terms are pending organiser approval.</p>
+<h2>Changes and cancellation</h2><p>The organiser may update event details where necessary, with reasonable notice. Cancellation, force majeure, liability limits and dispute jurisdiction require legal review and must be finalised before registration opens.</p>
+<h2>Contact</h2><p>Questions: ${mail}. Legal organiser identity and registered address must be added before publication.</p>` },
 
-    { file: 'conduct.html', title: 'Code of conduct', description: 'How we treat each other.', body: `<h1>Code of conduct</h1>${draft}
-<p>This event is for everyone who wants to build, whatever their background or experience.</p>
-<ul><li>Be respectful and patient, especially with beginners.</li>
-<li>No harassment, discrimination, threats or unwanted contact.</li>
-<li>Do not access other people's accounts, data or work without permission.</li>
-<li>Do not build things designed to harm, deceive or surveil people.</li></ul>
-<p>Report a concern to ${mail}. Reports are handled as privately as possible.</p>` },
+    { file: 'conduct.html', title: 'Code of conduct', description: 'Expected conduct for participants.', body: `<h1>Code of conduct</h1>${draft}
+<p>Everyone taking part should be able to build and collaborate in a respectful environment.</p>
+<h2>Expected behaviour</h2><ul>
+<li>Be respectful and constructive, including when giving feedback.</li>
+<li>Respect privacy, consent, boundaries and intellectual property.</li>
+<li>Do not harass, threaten, discriminate against, impersonate or target another person.</li>
+<li>Do not publish another person's personal information without permission.</li>
+<li>Do not attack the event platform, other teams or third-party services.</li>
+<li>Clearly disclose material use of AI-generated work and respect track-specific rules.</li>
+</ul>
+<h2>Reporting and response</h2><p>Report a concern to ${mail}. Include enough detail for the organiser to investigate, but do not circulate sensitive information publicly. The organiser will review reports fairly and may take proportionate action, including warnings, removal of content or disqualification where justified. A named safeguarding contact, response time and appeal process must be approved before launch.</p>
+<h2>Scope</h2><p>This code applies to event registration, online collaboration spaces, submissions and event-related communications.</p>` },
 
-    { file: 'app.html', title: 'Your dashboard', description: 'Register, manage your team and submit your project.', script: 'app', body: `<h1>Your dashboard</h1>
-<p id="status" role="status" aria-live="polite"></p>
-<div id="app"><noscript><p>The dashboard needs JavaScript. Email ${mail} if you cannot use it.</p></noscript></div>` },
+    { file: 'app.html', title: 'Participant dashboard', description: 'Register, sign in, form a team and submit a project.', script: 'app', body: `<h1>Participant dashboard</h1>
+<p>Register, create or join a team, and submit your project.</p>
+<div id="status" role="status" aria-live="polite"></div>
+<div id="app"><p>Loading…</p></div>` },
 
-    { file: 'admin.html', title: 'Organiser area', description: 'For event organisers.', script: 'admin', body: `<h1>Organiser area</h1>
-<p id="status" role="status" aria-live="polite"></p>
-<div id="app"></div>` },
+    { file: 'admin.html', title: 'Organiser area', description: 'Private event administration.', script: 'admin', body: `<h1>Organiser area</h1>
+<p>Only authorised organisers can access this area.</p>
+<div id="status" role="status" aria-live="polite"></div>
+<div id="app"><p>Loading…</p></div>` },
   ];
 }
