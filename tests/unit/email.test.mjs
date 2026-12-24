@@ -21,7 +21,6 @@ test('dispatcher sends claimed messages and marks them sent', async () => {
   const fetchMock = async (url, init) => {
     calls.push({ url, init });
     if (url.endsWith('/enqueue_deadline_reminders')) return new Response('0', { status: 200 });
-    if (url.endsWith('/enqueue_deadline_reminders')) return new Response('0', { status: 200 });
     if (url.endsWith('/claim_emails')) return new Response(JSON.stringify([
       { id: 7, dedupe_key: 'registration:7', to_email: 'person@example.org', template: 'registration_confirmed', payload: {} },
     ]), { status: 200 });
@@ -42,6 +41,7 @@ test('provider failures are recorded for retry without exposing message data', a
   const calls = [];
   const fetchMock = async (url, init) => {
     calls.push({ url, init });
+    if (url.endsWith('/enqueue_deadline_reminders')) return new Response('0', { status: 200 });
     if (url.endsWith('/claim_emails')) return new Response(JSON.stringify([
       { id: 8, dedupe_key: 'invite:8', to_email: 'private@example.org', template: 'team_invitation', payload: { team: 'A' } },
     ]), { status: 200 });
