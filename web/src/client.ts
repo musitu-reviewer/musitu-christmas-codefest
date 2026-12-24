@@ -37,7 +37,9 @@ function supabase(): ReturnType<typeof createClient> {
 }
 
 function fail(error: { code?: string; message?: string }): never {
-  const code = error.code || error.message || 'other';
+  // PostgREST wraps our allow-listed PL/pgSQL error code in SQLSTATE P0001.
+  // Prefer that message only for P0001; all other provider errors stay generic.
+  const code = error.code === 'P0001' ? error.message || 'other' : error.code || 'other';
   throw new ApiError(code);
 }
 
