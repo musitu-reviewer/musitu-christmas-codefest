@@ -159,6 +159,17 @@ test('register, form a team, submit, and keep outsiders out', async () => {
   assert.equal(await ben.getByLabel('Project title').inputValue(), hostile);
   assert.equal(await ben.evaluate(() => window.pwned), undefined);
 
+  // Ben types, Ada saves, Ben's page refreshes: Ben's old text must not replace Ada's.
+  await ben.getByLabel('Project title').fill('Ben unsaved title');
+  await ada.getByLabel('Project title').fill('Ada newer title');
+  await ada.getByRole('button', { name: 'Save draft' }).click();
+  await status(ada, 'Saved (revision 2)');
+  await ben.getByRole('button', { name: 'Save profile' }).click();
+  await status(ben, 'Profile saved');
+  assert.equal(await ben.getByLabel('Project title').inputValue(), 'Ben unsaved title');
+  await ben.getByRole('button', { name: 'Save draft' }).click();
+  await status(ben, 'A newer version was saved');
+
   const eve = await signIn('eve@example.test');
   await register(eve, 'Eve');
   const seen = await eve.locator('body').innerText();

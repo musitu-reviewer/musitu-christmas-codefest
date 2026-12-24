@@ -6,8 +6,9 @@ import { harare, safeLink } from './lib.ts';
 const root = document.getElementById('app')!;
 const SUPPORT = 'support@mftintelligence.com';
 let tracks: [string, string][] = [];
-// Unsaved entry text survives re-rendering after other actions.
-let draft: Record<string, string> | null = null;
+// Unsaved entry text survives re-rendering after other actions. It keeps the revision it was
+// typed against, so that saving it cannot silently overwrite a teammate's newer version.
+let draft: { entry: string; revision: number; values: Record<string, string> } | null = null;
 
 const panel = (title: string, ...children: (Node | string | null | false)[]) =>
   h('section', { class: 'panel' }, h('h2', {}, title), ...children.filter(Boolean) as (Node | string)[]);
@@ -97,13 +98,15 @@ function team(d: any) {
 
 function entry(d: any) {
   const s = d.submission;
-  const v = (k: string) => draft?.[k] ?? String(s?.[k] ?? '');
+  const key: string = d.team?.id ?? 'solo';
+  if (draft && draft.entry !== key) draft = null;
+  const v = (k: string) => draft?.values[k] ?? String(s?.[k] ?? '');
   const input = (k: string, attrs: Record<string, unknown> = {}) => h('input', { name: k, value: v(k), ...attrs });
   const area = (k: string, max: number) => h('textarea', { name: k, maxlength: max }, v(k));
   const status = !s ? 'Not started' : s.status === 'submitted'
     ? `Submitted ${harare(s.submitted_at)}${s.is_late ? ', late' : ''} (revision ${s.revision})`
     : `${s.status === 'draft' ? 'Draft, not yet submitted' : 'Withdrawn'} (revision ${s.revision})`;
-  let revision: number = s?.revision ?? 0;
+  let revision: number = draft?.revision ?? s?.revision ?? 0;
 
   const f = form('Submit project', async (data, by) => {
     const submit = by.value !== 'draft';
@@ -124,7 +127,9 @@ function entry(d: any) {
     field('Repository link', input('repo_url', { type: 'url' }), 'An https:// link judges can open.'),
     field('Working demonstration link', input('demo_url', { type: 'url' })),
     field('Video or supporting material (optional)', input('video_url', { type: 'url' })));
-  f.addEventListener('input', () => { draft = Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, String(x)])); });
+  f.addEventListener('input', () => {
+    draft = { entry: key, revision, values: Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, String(x)])) };
+  });
   f.lastElementChild!.prepend(h('button', { type: 'submit', class: 'quiet', value: 'draft' }, 'Save draft'));
 
   const links = s ? [s.repo_url, s.demo_url, s.video_url].map(safeLink).filter(Boolean) as string[] : [];
