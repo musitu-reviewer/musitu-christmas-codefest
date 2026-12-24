@@ -3,7 +3,8 @@
 Written 24 December 2026. The event opens 2 January 2027. No Codefest Supabase project,
 OAuth application or hosting environment is configured. The connected Resend account already has
 the `mftintelligence.com` sending domain verified and sending enabled, but no Codefest-specific
-sender, API key or GitHub environment secrets have been configured. Each remaining step needs an
+sender or API key has been configured. The connected GitHub integration cannot inspect or set
+production environment secrets, so verify them directly in repository settings. Each remaining step needs an
 account owned by the organiser and explicit authorisation. Prices and limits change; check them.
 
 ## 0. Decide first
