@@ -1,4 +1,4 @@
-// TEST ONLY. Serves dist/ and imitates the two Supabase APIs the site calls.
+// TEST ONLY. Serves dist/ and emulates the small Supabase Auth/PostgREST surface used in E2E.
 // Sign-in is simulated; every data call runs the real database functions in PostgreSQL.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -12,13 +12,23 @@ export async function gateway(port) {
   const codes = new Map();
   const links = new Map();
   const origin = `http://127.0.0.1:${port}`;
+  const authUser = (id, email) => ({
+    id, aud: 'authenticated', role: 'authenticated', email,
+    email_confirmed_at: new Date().toISOString(),
+    app_metadata: { provider: email.split('@')[0].includes('google') ? 'google' :
+      email.split('@')[0].includes('github') ? 'github' : 'email', providers: ['email'] },
+    user_metadata: {}, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+  });
 
   const userFor = (email) => {
-    const found = sql(`select id from auth.users where email = ${q(email)}`);
-    if (found) return found;
+    const found = sql(`select id || '|' || email from auth.users where email = ${q(email)}`);
+    if (found) {
+      const [id, address] = found.split('|');
+      return { id, email: address };
+    }
     const id = randomUUID();
     sql(`insert into auth.users values (${q(id)}, ${q(email)}, now())`);
-    return id;
+    return { id, email };
   };
   const issue = (email, challenge, redirect) => {
     const code = randomUUID();
@@ -29,7 +39,7 @@ export async function gateway(port) {
   };
 
   const functions = Object.fromEntries(sql(`select proname || '|' || prorettype::regtype || '|' || proretset
-    from pg_proc where pronamespace = 'public'::regnamespace`).split('\n').map((l) => {
+    from pg_proc where pronamespace = 'public'::regnamespace`).split('\\n').map((l) => {
     const [name, ret, set] = l.split('|');
     return [name, { ret, set: set === 'true' }];
   }));
@@ -62,7 +72,14 @@ export async function gateway(port) {
       const ok = c && createHash('sha256').update(data.code_verifier).digest('base64url') === c.challenge;
       if (!ok) return send(400, { error_code: 'bad_code_verifier' });
       codes.delete(data.auth_code);
-      return send(200, { access_token: `test.${c.user}`, refresh_token: 'r', expires_in: 3600 });
+      return send(200, {
+        access_token: `test.${c.user.id}`, token_type: 'bearer', refresh_token: 'r', expires_in: 3600,
+        user: authUser(c.user.id, c.user.email),
+      });
+    }
+    if (url.pathname === '/auth/v1/user' && user && user !== 'service') {
+      const email = sql(`select email from auth.users where id = ${q(user)}`);
+      return send(200, authUser(user, email));
     }
     if (url.pathname === '/auth/v1/logout') return send(204);
 
@@ -81,7 +98,7 @@ export async function gateway(port) {
         if (!r.ok) return send(400, { code: 'P0001', message: /ERROR: {2}(.*)/.exec(r.err)?.[1] });
         return fn.ret === 'void' ? send(204) : send(200, r.out || 'null');
       }
-      const table = /^\/rest\/v1\/(tracks|event_settings|audit_log)$/.exec(url.pathname)?.[1];
+      const table = /^\\/rest\\/v1\\/(tracks|event_settings|audit_log)$/.exec(url.pathname)?.[1];
       if (table) {
         const order = table === 'audit_log' ? 'order by id desc limit 100' : table === 'tracks' ? 'order by id' : '';
         const r = await asAsync(user, `select coalesce(json_agg(t), '[]') from (select * from public.${table} ${order}) t`);
