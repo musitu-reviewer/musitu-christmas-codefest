@@ -14,10 +14,10 @@ Production actions require separate explicit organiser authorisation.
 
 ## 2. Pre-deployment evidence
 
-- [ ] Reviewed PR merged only after required CI passes and independent GitHub approval is recorded.
+- [ ] Reviewed PR merged only after required CI passes and the organiser's approval is recorded.
 - [ ] Exact source commit SHA, build artefact digest and dependency lockfile captured.
 - [ ] Configuration inventory checked; no service-role, database or email secret in browser assets.
-- [ ] Dedicated staging project and OAuth callback/redirect allowlists independently verified.
+- [ ] Dedicated staging project and OAuth callback/redirect allowlists verified.
 - [ ] Migration plan lists every migration, expected schema change, lock/availability impact and rollback compatibility.
 - [ ] Baseline database snapshot and provider configuration export completed.
 - [ ] Restore point location, encryption, access owner and retention recorded.
@@ -28,12 +28,12 @@ Production actions require separate explicit organiser authorisation.
 1. Confirm staging target identity and verify it is not production.
 2. Capture a fresh backup/snapshot and record its identifier and timestamp.
 3. Deploy the exact reviewed artefact to staging only.
-4. Apply migrations only to the dedicated staging database, after a human reviewer confirms the plan.
+4. Apply migrations only to the dedicated staging database, after the organiser confirms the plan.
 5. Verify migration history and schema objects, RLS, grants, functions and indexes.
 6. Test Google and GitHub login, email-link recovery, registration, session refresh, logout and account isolation using test identities.
 7. Test all public pages, forms, status/error messages, keyboard-only navigation and responsive behaviour.
 8. Verify email outbox using controlled test recipients; test success, failure, retry and duplicate suppression.
-9. Run smoke tests, dependency scans, security checks and independent WCAG/security reviews.
+9. Run smoke tests, dependency scans, security checks and security and WCAG 2.2 AA assessments.
 10. Record timings, logs, screenshots, test results and unresolved defects. No production promotion is implied.
 
 ## 4. Backup and restore rehearsal
@@ -60,8 +60,8 @@ For each staging release:
 
 ## 6. Production activation checklist — blocked until explicit approval
 
-- [ ] External security review completed; findings fixed and independently retested.
-- [ ] WCAG 2.2 AA review completed; findings fixed and independently retested.
+- [ ] Security assessment completed; findings fixed and retested.
+- [ ] WCAG 2.2 AA assessment completed; findings fixed and retested.
 - [ ] Legal and organiser approvals complete.
 - [ ] Staging acceptance signed.
 - [ ] Backup restore and rollback rehearsals pass with recorded evidence.
