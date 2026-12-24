@@ -1,6 +1,4 @@
-// Builds the static site into dist/. Environment (all public values):
-//   SUPABASE_URL, SUPABASE_ANON_KEY  connect sign-in and data; omit to show "not open yet"
-//   SITE_URL                          absolute address, used for social sharing tags
+// Builds the static site into dist/. Only the URL and publishable key are public.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { layout, pages } from '../web/pages.mjs';
@@ -11,7 +9,6 @@ const env = process.env;
 const event = JSON.parse(readFileSync(`${root}config/event.json`, 'utf8'));
 
 if (env.SUPABASE_ANON_KEY) {
-  // A service role key in the browser would bypass every access rule.
   const part = env.SUPABASE_ANON_KEY.split('.')[1];
   const role = part && JSON.parse(Buffer.from(part, 'base64url').toString()).role;
   if (env.SUPABASE_ANON_KEY.startsWith('sb_secret_') || role === 'service_role') {
@@ -27,9 +24,8 @@ for (const file of ['styles.css', 'favicon.svg', 'og.png']) {
 }
 writeFileSync(`${out}/config.js`, `window.CODEFEST = ${JSON.stringify({
   supabaseUrl: env.SUPABASE_URL ?? '', anonKey: env.SUPABASE_ANON_KEY ?? '',
-})};\n`);
+})};\\n`);
 
-// Response headers, in the format used by Netlify and Cloudflare Pages.
 const api = env.SUPABASE_URL ? ` ${new URL(env.SUPABASE_URL).origin}` : '';
 writeFileSync(`${out}/_headers`, `/*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'${api}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
@@ -40,4 +36,7 @@ writeFileSync(`${out}/_headers`, `/*
 `);
 
 execFileSync('tsc', ['-p', `${root}tsconfig.json`], { stdio: 'inherit' });
+// Bundle the SDK and application modules for the static browser runtime.
+execFileSync('npx', ['esbuild', `${root}web/src/app.ts`, `${root}web/src/admin.ts`,
+  '--bundle', '--format=esm', '--target=es2022', `--outdir=${out}/assets`], { stdio: 'inherit' });
 console.log(`Built ${out}`);
