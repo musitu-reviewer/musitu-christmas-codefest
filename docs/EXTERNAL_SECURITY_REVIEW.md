@@ -48,14 +48,14 @@ Critical or High findings block registration. Medium findings must be fixed or e
 ## Evidence checklist
 
 - [ ] Dedicated staging project and isolated test accounts provisioned.
-- [ ] Reviewer granted least-privilege, time-limited access.
+- [ ] Assessor granted least-privilege, time-limited access.
 - [ ] Exact commit SHA and build artefact recorded.
 - [ ] Database schema, grants, RLS and function inventory reviewed.
 - [ ] All roles and cross-tenant boundaries exercised.
 - [ ] OAuth and recovery flows tested against real provider applications.
 - [ ] Findings and evidence recorded.
 - [ ] Every finding remediated or formally risk-accepted.
-- [ ] Independent retest completed on final candidate SHA.
+- [ ] Retest completed on final candidate SHA.
 - [ ] Organiser release decision recorded.
 
 ## Safety constraints
