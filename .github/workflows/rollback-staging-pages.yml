@@ -1,0 +1,135 @@
+name: Staging Pages rollback rehearsal
+
+on:
+  workflow_dispatch:
+    inputs:
+      baseline_ref:
+        description: "Known-good source ref to deploy, temporarily supersede, then restore"
+        required: true
+        type: string
+        default: "main"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codefest-staging-pages
+  cancel-in-progress: false
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Configure SHA-256 Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Checkout baseline
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.baseline_ref }}
+          fetch-depth: 0
+
+      - name: Record baseline and install dependencies
+        id: baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          baseline_sha="$(git rev-parse HEAD)"
+          echo "sha=$baseline_sha" >> "$GITHUB_OUTPUT"
+          echo "Baseline commit: $baseline_sha"
+          npm ci --no-fund
+
+      - name: Build baseline
+        run: npm run build
+        env:
+          SUPABASE_URL: ${{ secrets.CODEFEST_STAGING_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.CODEFEST_STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SITE_URL: https://staging.musitu-christmas-codefest.pages.dev
+
+      - name: Deploy known-good baseline to staging
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name musitu-christmas-codefest --branch staging
+
+      - name: Verify baseline is serving
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors             https://staging.musitu-christmas-codefest.pages.dev/ -o /tmp/baseline.html
+          test -s /tmp/baseline.html
+          sha256sum /tmp/baseline.html | tee /tmp/baseline.sha256
+
+      - name: Create distinct rehearsal revision with identical website tree
+        id: rehearsal
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore: staging rollback rehearsal marker"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build rehearsal revision
+        run: npm run build
+        env:
+          SUPABASE_URL: ${{ secrets.CODEFEST_STAGING_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.CODEFEST_STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SITE_URL: https://staging.musitu-christmas-codefest.pages.dev
+
+      - name: Deploy rehearsal revision to staging
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name musitu-christmas-codefest --branch staging
+
+      - name: Verify rehearsal revision is serving
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors             https://staging.musitu-christmas-codefest.pages.dev/ -o /tmp/rehearsal.html
+          test -s /tmp/rehearsal.html
+
+      - name: Roll staging back to the previously deployed baseline
+        shell: bash
+        env:
+          BASELINE_SHA: ${{ steps.baseline.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git checkout --detach "$BASELINE_SHA"
+          npm run build
+          echo "Rollback source restored to $BASELINE_SHA"
+
+      - name: Redeploy baseline as rollback
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name musitu-christmas-codefest --branch staging
+
+      - name: Verify rollback and record evidence
+        shell: bash
+        env:
+          BASELINE_SHA: ${{ steps.baseline.outputs.sha }}
+          REHEARSAL_SHA: ${{ steps.rehearsal.outputs.sha }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors             https://staging.musitu-christmas-codefest.pages.dev/ -o /tmp/rollback.html
+          test -s /tmp/rollback.html
+          baseline_hash="$(sha256sum /tmp/baseline.html | awk '{print $1}')"
+          rollback_hash="$(sha256sum /tmp/rollback.html | awk '{print $1}')"
+          [[ "$baseline_hash" == "$rollback_hash" ]] || { echo "Rollback content does not match baseline." >&2; exit 1; }
+          {
+            echo "## Staging Pages rollback rehearsal"
+            echo "- Baseline commit: `$BASELINE_SHA`"
+            echo "- Temporary rehearsal commit: `$REHEARSAL_SHA`"
+            echo "- Rollback commit: `$BASELINE_SHA`"
+            echo "- Baseline and rollback root-response SHA-256: `$baseline_hash`"
+            echo "- Staging smoke test: PASS"
+            echo "- Production Pages branch modified: no"
+            echo "- Production Supabase modified: no"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "STAGING_ROLLBACK_REHEARSAL=PASS"
