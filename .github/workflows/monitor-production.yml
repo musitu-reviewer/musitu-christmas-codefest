@@ -1,0 +1,80 @@
+name: Monitor Codefest production
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Deploy Codefest production"]
+    types: [completed]
+  schedule:
+    - cron: "15 5 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codefest-production-monitor
+  cancel-in-progress: false
+
+jobs:
+  smoke-and-accessibility:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SITE_URL: https://musitu-christmas-codefest.pages.dev
+      SUPABASE_URL: ${{ secrets.PRODUCTION_SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.PRODUCTION_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Validate production monitor configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_ANON_KEY"
+          test "$SUPABASE_URL" = "https://aljommjuvlpohowpmuuh.supabase.co"
+
+      - name: Check public pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for route in / /app.html /terms /privacy /rules /conduct; do
+            status="$(curl -sS -o /tmp/codefest-page.html -w '%{http_code}' --retry 4 --retry-delay 3 "$SITE_URL$route")"
+            test "$status" = "200" || { echo "Public route $route returned HTTP $status"; exit 1; }
+            echo "PASS $route HTTP $status"
+          done
+          curl -fsS "$SITE_URL/" -o /tmp/codefest-home.html
+          grep -qi "MUSITU Christmas Codefest" /tmp/codefest-home.html
+          grep -qi "Children under 13 are not eligible" /tmp/codefest-home.html
+
+      - name: Check Supabase Auth and public event settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS "$SUPABASE_URL/auth/v1/health" -H "apikey: $SUPABASE_ANON_KEY" >/dev/null
+          curl -fsS "$SUPABASE_URL/rest/v1/event_settings?select=registration_open&id=eq.true" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -o /tmp/event-settings.json
+          jq -e 'length == 1 and (.[0].registration_open | type == "boolean")' /tmp/event-settings.json >/dev/null
+          echo "Supabase Auth and event settings are reachable."
+
+      - name: Check guardian Edge Function preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS \
+            -H "Origin: $SITE_URL" \
+            -H "Access-Control-Request-Method: POST" \
+            -H "Access-Control-Request-Headers: authorization,content-type" \
+            "$SUPABASE_URL/functions/v1/guardian-consent")"
+          [[ "$status" == "200" || "$status" == "204" ]] || { echo "Guardian Edge Function preflight returned HTTP $status"; exit 1; }
+          echo "Guardian Edge Function CORS preflight passed."
+
+      - name: Accessibility audit with axe
+        shell: bash
+        run: |
+          set -euo pipefail
+          for route in / /terms /privacy /rules /conduct; do
+            echo "Accessibility scan: $route"
+            npx --yes @axe-core/cli@4.10.2 "$SITE_URL$route" --exit --tags wcag2a,wcag2aa,wcag21a,wcag21aa
+          done
