@@ -11,6 +11,12 @@ on:
       - "package-lock.json"
       - ".github/workflows/deploy-staging.yml"
   workflow_dispatch:
+    inputs:
+      target_ref:
+        description: "Git commit SHA or ref to build and deploy to the staging preview branch"
+        required: true
+        default: "main"
+        type: string
 
 permissions:
   contents: read
@@ -49,7 +55,7 @@ jobs:
         run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ inputs.target_ref || 'main' }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
