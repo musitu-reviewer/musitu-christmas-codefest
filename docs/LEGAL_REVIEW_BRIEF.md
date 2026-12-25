@@ -26,9 +26,9 @@ Primary source: [POTRAZ S.I. 155/2024 PDF](https://www.potraz.gov.zw/wp-content/
 ## Internal questions to resolve
 
 1. What legal person is the controller and does it need a controller licence, and in which tier?
-2. Has a qualified/certified DPO been appointed and notified using the prescribed form, if required?
+2. Has a qualified/certified DPO been appointed and notified using the prescribed DP2 form? Regulation 12 requires appointment and written notification.
 3. Have all required processing and foreign-transfer notifications been made to POTRAZ, and are any safeguards/approvals necessary?
-4. What processor agreements and sub-processor terms apply to Supabase, Cloudflare, Google, GitHub and the transactional email provider?
+4. What processor agreements and sub-processor terms apply to Supabase, Cloudflare, Google, GitHub and the transactional email provider, including actual access/processing countries?
 5. Does the selected independent guardian-verification method constitute reasonable efforts in each case, and how are parental responsibility disputes handled?
 6. How are children's access, correction, deletion, objection and guardian-represented rights requests handled?
 7. Is the 12 July 2027 ordinary-record deletion deadline appropriate, and what narrow legal/prize/safeguarding exceptions apply?
@@ -36,6 +36,12 @@ Primary source: [POTRAZ S.I. 155/2024 PDF](https://www.potraz.gov.zw/wp-content/
 9. Which breach notification/contact procedures apply in practice?
 10. Do public event rules and any code-of-conduct filing require further regulator interaction?
 11. For international participants, does the event's targeting or monitoring bring additional UK/EU/US child-data rules into scope? Assess by jurisdiction and actual service activity; database geography alone does not answer this.
+
+## Additional current legal findings (25 December 2026)
+
+S.I. 155 of 2024 regulation 3(1)–(2) requires a data-controller licence for a person who decides the purposes/means, data categories or individuals from whom data is collected, or obtains commercial benefit. The listed exemptions in regulation 8 are narrow and do not obviously cover an event organiser. MUSITU must establish the actual controller legal person, licence status and tier before processing live child data. Regulation 10(2) requires notification of processing activities and intended international transfers/sharing. The confirmed Supabase database is hosted in London, UK; the Act sections 28–29 require an adequacy/exception analysis for cross-border transfers. The location of Cloudflare, OAuth and email subprocessors must also be verified from contracts and configuration. Regulation 10(5) requires guardian consent and reasonable verification, regular DPIAs and privacy by design/default. Regulation 12 makes DPO appointment and written notification mandatory for a licensed controller; regulations 13–14 prescribe qualification/certification and functions. Do not treat the Safeguarding Lead appointment as a substitute for the DPO appointment.
+
+**Current status: NO-GO for real child data** until licence/controller identity, DPO and DP2 notification, processing and international-transfer notifications, processor agreements and transfer analysis are documented. No regulator filing or legal clearance is claimed.
 
 ## Authority and release status
 
