@@ -61,6 +61,16 @@ function minorRequest(d:any,date:string){
  field('Relationship',h('select',{name:'relationship',required:true},...options([['parent','Parent'],['mother','Mother'],['father','Father'],['legal_guardian','Legal guardian']],''))),
  h('p',{},'The guardian will make any optional publicity choices on the secure consent page. They default to off.'))),signOutRow());
 }
+function guardianWithdrawalConfirmation(token:string){
+ root.replaceChildren(panel('Withdraw guardian consent',
+  h('p',{},'If you confirm, this guardian consent will be withdrawn and any linked minor participant registration will be suspended.'),
+  form('Confirm withdrawal',async f=>{
+   if(!f.has('confirm'))throw new Error('Confirm that you want to withdraw consent.');
+   await guardianFunction('withdrawal_confirm',{token,confirm:true},false);
+   root.replaceChildren(panel('Guardian consent withdrawn',h('p',{},'The consent has been withdrawn and any linked participant eligibility has been suspended.')));
+   return 'Guardian consent withdrawn.';
+  },h('label',{class:'check'},h('input',{type:'checkbox',name:'confirm',required:true}),'I confirm that I want to withdraw this guardian consent.'))));
+}
 function guardianConfirmation(token:string){
  root.replaceChildren(panel('Parent or legal guardian consent',
   h('p',{},'You are confirming consent for a young person to participate in MUSITU Christmas Codefest. The secure link verifies control of this guardian email address; your affirmative consent is recorded now, and MUSITU will separately review your guardianship authority.'),
@@ -133,7 +143,10 @@ function reviewerPanel(){
 }
 async function start(){
  if(!configured()){root.replaceChildren(panel('Registration is not open yet',h('p',{},'The sign-in service has not been connected. Email ',support(),'.')));return;}
-  const guardianToken=new URLSearchParams(location.search).get('guardian_token');
+  const params=new URLSearchParams(location.search);
+ const withdrawalToken=params.get('guardian_withdrawal_token');
+ if(withdrawalToken){history.replaceState(null,'',location.pathname);guardianWithdrawalConfirmation(withdrawalToken);return;}
+ const guardianToken=params.get('guardian_token');
  if(guardianToken){
   history.replaceState(null,'',location.pathname);
   guardianConfirmation(guardianToken);return;
