@@ -38,6 +38,7 @@ function eligibilityStart(d:any){
   if(!Number.isFinite(Date.parse(date))||date>todayHarare())throw new Error('Enter a valid date of birth.');
   if(age<13)return 'This event cannot accept registrations from anyone under 13. Contact the organisers if you need help.';
   if(age<18){minorRequest(d,date);return 'Complete the guardian consent request below.';}
+  if(!d.registration_open)return CLOSED+' Adult registration is not available.';
   adultRegistration(d,date);
   return 'Complete your adult registration below.';
  },dob));
@@ -105,8 +106,11 @@ const signOutRow=()=>h('div',{class:'row'},button('Sign out',async()=>{await sig
 function render(d:any){
  const leave=signOutRow();
  if(!d.profile||d.profile.status==='withdrawn'){
-  if(d.guardian_consent_status==='guardian_consent_verified'){root.replaceChildren(minorRegistration(d),leave);return;}
-  root.replaceChildren(d.registration_open?eligibilityStart(d):panel('Registration',h('p',{},`Signed in as ${d.email}. ${CLOSED} Questions: `,support())),leave);return;
+  if(d.guardian_consent_status==='guardian_consent_verified'){
+   root.replaceChildren(d.registration_open?minorRegistration(d):panel('Registration',h('p',{},CLOSED,' Your guardian consent remains recorded; participant registration is not open yet. Questions: ',support())),leave);return;
+  }
+  const guardianRequestsOpen=d.settings?.guardian_consent_requests_open===true;
+  root.replaceChildren((d.registration_open||guardianRequestsOpen)?eligibilityStart(d):panel('Registration',h('p',{},`Signed in as ${d.email}. ${CLOSED} Questions: `,support())),leave);return;
  }
  if(d.profile.status==='disqualified'){root.replaceChildren(panel('Registration status',h('p',{},'Your registration is disqualified. Contact ',support(),'.')),leave);return;}
  const s=d.settings;
