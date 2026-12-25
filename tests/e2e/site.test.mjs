@@ -138,6 +138,7 @@ async function signIn(provider, width = 390) {
 const status = (page, text) => page.locator('#status').filter({ hasText: text }).waitFor();
 async function register(page, name) {
   await page.getByLabel('Display name').fill(name);
+  await page.getByLabel('I confirm I am at least 18 years old on the date I register.').check();
   await page.getByLabel(/I agree to the/).check();
   await page.getByRole('button', { name: 'Register', exact: true }).click();
   await status(page, 'You are registered');
@@ -164,6 +165,10 @@ test('register, edit, withdraw and return, without seeing anyone else', async ()
   const ada = await signIn('Google');
   await ada.getByLabel('Display name').fill('see www.bad');
   await ada.getByLabel(/I agree to the/).check();
+  const ageAttestation = ada.getByLabel('I confirm I am at least 18 years old on the date I register.');
+  assert.equal(await ageAttestation.evaluate((el) => el.required), true);
+  assert.equal(await ageAttestation.evaluate((el) => el.checked), false);
+  await ageAttestation.check();
   await ada.getByRole('button', { name: 'Register', exact: true }).click();
   await status(ada, 'no links, web addresses');
   assert.equal(await ada.getByLabel('Display name').inputValue(), 'see www.bad', 'typed text survives an error');
