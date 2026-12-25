@@ -8,7 +8,7 @@ Event: 2–12 January 2027 · Africa/Harare (UTC+2). The organiser-approved mile
 - Migrations `0001_registration` and `0002_rls_index_tuning` are applied to that project. The profiles table is empty and `registration_open = false`.
 - The age-attestation migration `20261225090000_age_attestation.sql` is in PR #18; it is not yet applied to the hosted project.
 - Google and GitHub OAuth provider credentials/settings are not configured or tested.
-- No staging branch, website host, Pages project or custom domain attachment has been created.
+- No staging branch, website host, Pages project or custom domain attachment has been created. A gated Cloudflare Pages preview workflow is in PR #18; it skips deployment until its four repository secrets are configured.
 - The privacy policy, terms and code of conduct remain drafts. No qualified legal approval has been obtained.
 - Keep registration closed. Do not apply the age migration to the live project or open registration until the staging, legal and release gates below are met.
 
@@ -45,16 +45,21 @@ https://aljommjuvlpohowpmuuh.supabase.co/auth/v1/callback
 
 ## 3. Website hosting
 
-The intended host remains Cloudflare Pages, subject to account access and confirmation.
+The intended host remains Cloudflare Pages. PR #18 adds a gated staging-only workflow; it never deploys the production branch. It creates the Pages project if needed and deploys the `staging` preview branch.
 
 - Repository: `musitu-reviewer/musitu-christmas-codefest`
-- Production branch: `main`
+- Pages project: `musitu-christmas-codefest`
+- Preview URL: `https://staging.musitu-christmas-codefest.pages.dev`
+- Production branch: `main` (the workflow deploys only the `staging` preview branch)
 - Build command: `npm run build`
 - Output directory: `dist`
 - Node.js: 22
 - Build variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (publishable key only), and `SITE_URL`.
-- The generated `dist/_headers` file must be served by the chosen static host so the security headers are actually active.
-- First deploy to a staging/preview hostname. Attach `codefest.mftintelligence.com` only after staging acceptance and legal approval.
+- Before the workflow can deploy, add repository Actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CODEFEST_STAGING_SUPABASE_URL`, and `CODEFEST_STAGING_SUPABASE_PUBLISHABLE_KEY`. Scope the Cloudflare token to Pages edit for this account; never use a global API key. The workflow skips deployment if any are missing.
+- `CODEFEST_STAGING_SUPABASE_PUBLISHABLE_KEY` must be a publishable/anon key, never a `service_role` or `sb_secret_` key.
+- The generated `dist/_headers` file is served by Cloudflare Pages and carries the security headers.
+- Add the preview origin and exact `/app.html` redirect to Supabase Auth URL Configuration and to the Google/GitHub app settings before testing OAuth.
+- Attach `codefest.mftintelligence.com` only after staging acceptance and legal approval.
 
 ## 4. Staging acceptance — required before production release
 
