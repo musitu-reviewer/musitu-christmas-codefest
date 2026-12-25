@@ -154,9 +154,15 @@ async function signIn(provider, width = 390) {
   const page = await visitor(width);
   await page.goto(`${server.origin}/app.html`);
   await page.getByRole('button', { name: `Continue with ${provider}` }).click();
-  await page.getByLabel('Date of birth').fill('2000-01-01');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Display name').waitFor();
+  await Promise.any([
+    page.getByLabel('Date of birth').waitFor({ timeout: 10000 }),
+    page.getByText(/Registered as/).waitFor({ timeout: 10000 }),
+  ]);
+  if (await page.getByLabel('Date of birth').count()) {
+    await page.getByLabel('Date of birth').fill('2000-01-01');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('Display name').waitFor();
+  }
   return page;
 }
 const status = (page, text) => page.locator('#status').filter({ hasText: text }).waitFor();
