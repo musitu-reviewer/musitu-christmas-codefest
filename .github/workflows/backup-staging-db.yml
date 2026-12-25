@@ -1,0 +1,90 @@
+name: Encrypted staging database backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 2 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codefest-staging-database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check backup configuration without exposing values
+        id: preflight
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.CODEFEST_STAGING_DATABASE_URL }}
+          AGE_RECIPIENT: ${{ vars.CODEFEST_BACKUP_AGE_RECIPIENT }}
+        run: |
+          missing=()
+          [[ -n "$DATABASE_URL" ]] || missing+=("CODEFEST_STAGING_DATABASE_URL (Actions secret)")
+          [[ -n "$AGE_RECIPIENT" ]] || missing+=("CODEFEST_BACKUP_AGE_RECIPIENT (Actions variable)")
+          if (( ${#missing[@]} )); then
+            printf 'Backup not started. Configure: %s\n' "${missing[*]}"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install age encryption tool
+        if: steps.preflight.outputs.ready == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes age
+
+      - name: Create and encrypt PostgreSQL custom-format backup
+        if: steps.preflight.outputs.ready == 'true'
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.CODEFEST_STAGING_DATABASE_URL }}
+          AGE_RECIPIENT: ${{ vars.CODEFEST_BACKUP_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          mkdir -p backup-output
+          chmod 700 backup-output
+          docker run --rm --network host \
+            -e DATABASE_URL \
+            -v "$PWD/backup-output:/backup" \
+            postgres:17-alpine \
+            sh -euc 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl --file=/backup/staging.dump'
+          test -s backup-output/staging.dump
+          docker run --rm -v "$PWD/backup-output:/backup" postgres:17-alpine \
+            pg_restore --list /backup/staging.dump > backup-output/archive-contents.txt
+          test -s backup-output/archive-contents.txt
+          age --encrypt --recipient "$AGE_RECIPIENT" \
+            --output backup-output/codefest-staging.dump.age backup-output/staging.dump
+          test -s backup-output/codefest-staging.dump.age
+          {
+            echo "created_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "source_project=xsafidbgrjkkxwzddysc"
+            echo "format=PostgreSQL custom archive, PostgreSQL 17 client"
+            echo "archive_entries=$(wc -l < backup-output/archive-contents.txt)"
+            echo "encrypted_archive_sha256=$(sha256sum backup-output/codefest-staging.dump.age | cut -d' ' -f1)"
+            echo "encrypted_archive_bytes=$(stat -c%s backup-output/codefest-staging.dump.age)"
+          } > backup-output/manifest.txt
+          rm -f backup-output/staging.dump backup-output/archive-contents.txt
+          test ! -e backup-output/staging.dump
+
+      - name: Upload encrypted backup and manifest
+        if: steps.preflight.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: codefest-staging-encrypted-db-backup-${{ github.run_id }}
+          path: |
+            backup-output/codefest-staging.dump.age
+            backup-output/manifest.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Report safe configuration status
+        if: steps.preflight.outputs.ready != 'true'
+        run: |
+          echo "::warning::Backup skipped because required GitHub Actions configuration is missing. No database connection was attempted."
