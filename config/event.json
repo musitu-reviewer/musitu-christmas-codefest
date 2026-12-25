@@ -7,40 +7,177 @@
   "deadline": "2027-01-09T23:59:59+02:00",
   "judgingEnds": "2027-01-12T17:00:00+02:00",
   "results": "2027-01-12T18:00:00+02:00",
-  "timesConfirmed": false,
+  "timesConfirmed": true,
   "maxTeamSize": 4,
   "winningTeams": 3,
   "programme": [
-    { "when": "2 January", "title": "Event opens", "detail": "The build period begins." },
-    { "when": "2 – 9 January", "title": "Build", "detail": "Build your project, alone or as a team of up to four." },
-    { "when": "9 January", "title": "Submission deadline", "detail": "Submit before the deadline. Teams lock when it passes." },
-    { "when": "10 – 12 January", "title": "Judging", "detail": "Submitted projects are scored against the published criteria." },
-    { "when": "12 January", "title": "Results", "detail": "Three winning teams are announced." }
+    {
+      "when": "2 January",
+      "title": "Event opens",
+      "detail": "The build period begins."
+    },
+    {
+      "when": "2 – 9 January",
+      "title": "Build",
+      "detail": "Build your project, alone or as a team of up to four."
+    },
+    {
+      "when": "9 January",
+      "title": "Submission deadline",
+      "detail": "Submit before the deadline. Teams lock when it passes."
+    },
+    {
+      "when": "10 – 12 January",
+      "title": "Judging",
+      "detail": "Submitted projects are scored against the published criteria."
+    },
+    {
+      "when": "12 January",
+      "title": "Results",
+      "detail": "Three winning teams are announced."
+    }
   ],
   "rubric": [
-    { "criterion": "Impact and relevance", "weight": 25 },
-    { "criterion": "Functionality and completeness", "weight": 25 },
-    { "criterion": "Technical quality", "weight": 20 },
-    { "criterion": "Responsible AI, safety and reliability", "weight": 20 },
-    { "criterion": "Presentation and demonstration", "weight": 10 }
+    {
+      "criterion": "Impact and relevance",
+      "weight": 25
+    },
+    {
+      "criterion": "Functionality and completeness",
+      "weight": 25
+    },
+    {
+      "criterion": "Technical quality",
+      "weight": 20
+    },
+    {
+      "criterion": "Responsible AI, safety and reliability",
+      "weight": 20
+    },
+    {
+      "criterion": "Presentation and demonstration",
+      "weight": 10
+    }
   ],
   "tracks": [
-    { "slug": "agentic-ai", "name": "Agentic AI", "summary": "Software that plans and carries out multi-step work, with people in control of what matters.", "examples": ["An agent that prepares a small business's monthly paperwork and asks before sending anything.", "A support triage agent that shows why it routed each case."] },
-    { "slug": "financial-intelligence", "name": "Financial Intelligence", "summary": "Tools that help people and organisations understand money and risk.", "examples": ["Cash-flow forecasting for informal traders.", "Spotting unusual transactions and explaining each flag in plain language."] },
-    { "slug": "ai-for-africa", "name": "AI for Africa", "summary": "Solutions shaped by African languages, infrastructure and daily realities.", "examples": ["A voice assistant for farmers that works over an ordinary phone call.", "Translation of public health notices into local languages with human review."] },
-    { "slug": "developer-infrastructure", "name": "Developer Infrastructure", "summary": "Make it easier to build, test, ship and run software.", "examples": ["A tool that reproduces a failing CI run on a laptop.", "Offline-first synchronisation for unreliable connections."] },
-    { "slug": "responsible-ai", "name": "Responsible AI", "summary": "Make AI systems safer, fairer and easier to check.", "examples": ["A test suite that finds where a model treats groups differently.", "An audit trail that lets a person contest an automated decision."] },
-    { "slug": "enterprise-automation", "name": "Enterprise Automation", "summary": "Remove repetitive work inside organisations without losing accountability.", "examples": ["Invoice matching with a review queue for uncertain cases.", "Turning a shared inbox into tracked, assigned work."] },
-    { "slug": "open-innovation", "name": "Open Innovation", "summary": "A strong idea that does not fit the other tracks.", "examples": ["A civic tool for reporting broken water points.", "An accessibility aid you wish existed."] },
-    { "slug": "social-impact", "name": "Education, Healthcare and Social Impact", "summary": "Improve learning, care and community life.", "examples": ["Revision practice that adapts to a pupil and works on low data.", "Appointment reminders that reduce missed clinic visits."] }
+    {
+      "slug": "agentic-ai",
+      "name": "Agentic AI",
+      "summary": "Software that plans and carries out multi-step work, with people in control of what matters.",
+      "examples": [
+        "An agent that prepares a small business's monthly paperwork and asks before sending anything.",
+        "A support triage agent that shows why it routed each case."
+      ]
+    },
+    {
+      "slug": "financial-intelligence",
+      "name": "Financial Intelligence",
+      "summary": "Tools that help people and organisations understand money and risk.",
+      "examples": [
+        "Cash-flow forecasting for informal traders.",
+        "Spotting unusual transactions and explaining each flag in plain language."
+      ]
+    },
+    {
+      "slug": "ai-for-africa",
+      "name": "AI for Africa",
+      "summary": "Solutions shaped by African languages, infrastructure and daily realities.",
+      "examples": [
+        "A voice assistant for farmers that works over an ordinary phone call.",
+        "Translation of public health notices into local languages with human review."
+      ]
+    },
+    {
+      "slug": "developer-infrastructure",
+      "name": "Developer Infrastructure",
+      "summary": "Make it easier to build, test, ship and run software.",
+      "examples": [
+        "A tool that reproduces a failing CI run on a laptop.",
+        "Offline-first synchronisation for unreliable connections."
+      ]
+    },
+    {
+      "slug": "responsible-ai",
+      "name": "Responsible AI",
+      "summary": "Make AI systems safer, fairer and easier to check.",
+      "examples": [
+        "A test suite that finds where a model treats groups differently.",
+        "An audit trail that lets a person contest an automated decision."
+      ]
+    },
+    {
+      "slug": "enterprise-automation",
+      "name": "Enterprise Automation",
+      "summary": "Remove repetitive work inside organisations without losing accountability.",
+      "examples": [
+        "Invoice matching with a review queue for uncertain cases.",
+        "Turning a shared inbox into tracked, assigned work."
+      ]
+    },
+    {
+      "slug": "open-innovation",
+      "name": "Open Innovation",
+      "summary": "A strong idea that does not fit the other tracks.",
+      "examples": [
+        "A civic tool for reporting broken water points.",
+        "An accessibility aid you wish existed."
+      ]
+    },
+    {
+      "slug": "social-impact",
+      "name": "Education, Healthcare and Social Impact",
+      "summary": "Improve learning, care and community life.",
+      "examples": [
+        "Revision practice that adapts to a pupil and works on low data.",
+        "Appointment reminders that reduce missed clinic visits."
+      ]
+    }
   ],
   "faq": [
-    { "q": "Can I take part on my own?", "a": "Yes. You can enter as an individual or as a team of up to four." },
-    { "q": "Do I need to use Kiro?", "a": "No. Kiro is optional. It has no effect on eligibility, judging or winning." },
-    { "q": "How do I sign in?", "a": "With Google or GitHub. No AWS Builder ID is needed." },
-    { "q": "How do I form a team?", "a": "Register now and choose whether you want to form or join a team. Creating teams and inviting members is not open in the dashboard yet." },
-    { "q": "Can I change my entry after submitting?", "a": "The rules allow changes until the deadline. Project submission is not open in the dashboard yet." },
-    { "q": "What are the prizes?", "a": "Three teams will win. Prize details have not been announced." },
-    { "q": "I lost access to my account. What now?", "a": "Recover your Google or GitHub account with that provider. If you still cannot get in, contact support." }
-  ]
+    {
+      "q": "Can I take part on my own?",
+      "a": "Yes. You can enter as an individual or as a team of up to four."
+    },
+    {
+      "q": "Do I need to use Kiro?",
+      "a": "No. Kiro is optional. It has no effect on eligibility, judging or winning."
+    },
+    {
+      "q": "How do I sign in?",
+      "a": "With Google or GitHub. No AWS Builder ID is needed."
+    },
+    {
+      "q": "How do I form a team?",
+      "a": "Register now and choose whether you want to form or join a team. Creating teams and inviting members is not open in the dashboard yet."
+    },
+    {
+      "q": "Can I change my entry after submitting?",
+      "a": "The rules allow changes until the deadline. Project submission is not open in the dashboard yet."
+    },
+    {
+      "q": "What are the prizes?",
+      "a": "Three teams will win. Prize details have not been announced."
+    },
+    {
+      "q": "I lost access to my account. What now?",
+      "a": "Recover your Google or GitHub account with that provider. If you still cannot get in, contact support."
+    }
+  ],
+  "eligibility": {
+    "minimumAge": 18,
+    "ageRule": "Participants must be at least 18 years old on the date they register.",
+    "geography": "International participation is permitted where lawful and subject to applicable sanctions, export controls, and local law.",
+    "entryTypes": [
+      "individual",
+      "team"
+    ],
+    "maxTeamSize": 4
+  },
+  "dataRetention": {
+    "ordinaryParticipantRecordsUntil": "2027-07-12",
+    "policy": "Delete or irreversibly anonymise ordinary participant personal data by 12 July 2027, six months after results, unless a documented legal, financial, security, dispute-resolution, or winner-record obligation requires specific records to be retained longer.",
+    "exceptions": "Retain only the minimum records required for documented legal, financial, security, dispute-resolution, or winner-record purposes, with restricted access and a defined review/deletion date."
+  },
+  "registrationOpen": false,
+  "registrationNote": "Registration remains closed until OAuth, legal review, privacy disclosures, and production deployment are verified."
 }
