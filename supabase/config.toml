@@ -1,0 +1,5 @@
+project_id = "xsafidbgrjkkxwzddysc"
+
+[functions.guardian-consent]
+# The endpoint validates participant/reviewer JWTs itself; guardian email links use one-time tokens.
+verify_jwt = false
