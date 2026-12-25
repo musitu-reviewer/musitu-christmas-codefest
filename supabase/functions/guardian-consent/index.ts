@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
-import { guardianRequestGate } from "../_shared/guardian-request-gate.mjs";
+import { guardianRequestGate, stagingRequestGateEnabled } from "../_shared/guardian-request-gate.mjs";
 
 const corsHeaders={"access-control-allow-origin":Deno.env.get("SITE_URL")??"","access-control-allow-headers":"authorization, apikey, content-type","access-control-allow-methods":"POST, OPTIONS","content-type":"application/json"};
 const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers:corsHeaders});
@@ -45,16 +45,6 @@ Deno.serve(async(req:Request)=>{
   if(body.action==="request"){
    const participant=(user.email??"").toLowerCase();
    if(!participant||participant!==(String(body.participant_email??"").toLowerCase()))return reply(403,{error:"participant_email_mismatch"});
-   const {data:settings,error:settingsError}=await admin.from("event_settings")
-    .select("registration_open,registration_opens_at,registration_closes_at,guardian_consent_requests_open")
-    .eq("id",true).maybeSingle();
-   if(settingsError||!settings)return reply(403,{error:"registration_closed"});
-   const now=Date.now();
-   const registrationOpen=settings.registration_open===true
-    && Number.isFinite(Date.parse(settings.registration_opens_at))
-    && Number.isFinite(Date.parse(settings.registration_closes_at))
-    && now>=Date.parse(settings.registration_opens_at)
-    && now<=Date.parse(settings.registration_closes_at);
    let projectRef:string|undefined;
    try {
     const host=new URL(url).hostname;
@@ -62,11 +52,25 @@ Deno.serve(async(req:Request)=>{
     const candidate=host.endsWith(suffix)?host.slice(0,-suffix.length):"";
     if(/^[a-z0-9]{20}$/.test(candidate))projectRef=candidate;
    } catch { projectRef=undefined; }
+   const stagingTestEnabled=Deno.env.get("GUARDIAN_CONSENT_STAGING_TEST_ENABLED");
+   const readStagingGate=stagingRequestGateEnabled({projectRef,stagingTestEnabled});
+   const settingsFields=readStagingGate
+    ?"registration_open,registration_opens_at,registration_closes_at,guardian_consent_requests_open"
+    :"registration_open,registration_opens_at,registration_closes_at";
+   const {data:settings,error:settingsError}=await admin.from("event_settings")
+    .select(settingsFields).eq("id",true).maybeSingle();
+   if(settingsError||!settings)return reply(403,{error:"registration_closed"});
+   const now=Date.now();
+   const registrationOpen=settings.registration_open===true
+    && Number.isFinite(Date.parse(settings.registration_opens_at))
+    && Number.isFinite(Date.parse(settings.registration_closes_at))
+    && now>=Date.parse(settings.registration_opens_at)
+    && now<=Date.parse(settings.registration_closes_at);
    if(!guardianRequestGate({
     projectRef,
     registrationOpen,
-    guardianRequestsOpen:settings.guardian_consent_requests_open===true,
-    stagingTestEnabled:Deno.env.get("GUARDIAN_CONSENT_STAGING_TEST_ENABLED"),
+    guardianRequestsOpen:readStagingGate&&settings.guardian_consent_requests_open===true,
+    stagingTestEnabled,
    }))return reply(403,{error:"registration_closed"});
    const guardian=String(body.guardian_email??"").trim().toLowerCase();
    if(!emailRE.test(guardian)||guardian===participant)return reply(400,{error:"invalid_guardian_contact"});
