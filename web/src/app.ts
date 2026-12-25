@@ -72,7 +72,7 @@ function minorRegistration(d:any){
  h('p',{},'Your guardian contact has been verified and your guardian’s authority independently reviewed. Read the assent statement with your guardian before continuing.'),
  h('p',{},'I understand the event rules and code of conduct. I will treat others respectfully, protect private information, and ask an organiser for help if I feel unsafe. I understand that I may stop participating and ask for help at any time.'),
  form('I agree and register',f=>run(rpc('register',{...profileArgs(f),p_age_attested:true,p_dob:text(f,'dob'),p_assent:f.has('assent'),p_assent_version:d.settings.participant_assent_version,p_terms_version:d.settings.terms_version}),'Your registration is complete.'),
- ...profileFields(d.profile),field('Date of birth',h('input',{type:'date',name:'dob',required:true,value:d.date_of_birth,readonly:true})),
+ ...profileFields(d.profile),field('Date of birth',h('input',{type:'date',name:'dob',required:true,max:new Date().toISOString().slice(0,10)}),'Enter the same date of birth used in the guardian request.'),
  h('label',{class:'check'},h('input',{type:'checkbox',name:'assent',required:true}),'I have read and agree to the participant assent statement.'),
  h('label',{class:'check'},h('input',{type:'checkbox',required:true}),'I agree to the event terms, code of conduct and privacy notice.')));
 }
