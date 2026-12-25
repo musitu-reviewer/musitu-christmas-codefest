@@ -53,10 +53,32 @@ test('row level security is enabled on every table', () => {
 
 test('signed-in users can execute the four registration functions and nothing else', () => {
   const callable = (role) => sql(`select coalesce(string_agg(proname, ',' order by proname), '') from pg_proc
-    where pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+    where pronamespace = 'public'::regnamespace
     and has_function_privilege('${role}', oid, 'execute')`);
   assert.equal(callable('authenticated'), 'get_my_dashboard,register,update_profile,withdraw_registration');
   assert.equal(callable('anon'), '');
+});
+
+
+test('public RPCs are invoker wrappers and privileged implementations stay in the private schema', () => {
+  const publicDefiners = sql(`select coalesce(string_agg(proname, ',' order by proname), '') from pg_proc
+    where pronamespace = 'public'::regnamespace
+    and proname in ('register', 'update_profile', 'withdraw_registration', 'get_my_dashboard')
+    and prosecdef`);
+  assert.equal(publicDefiners, '');
+
+  const privateDefiners = sql(`select coalesce(string_agg(proname, ',' order by proname), '') from pg_proc
+    where pronamespace = 'private'::regnamespace
+    and proname in ('register', 'update_profile', 'withdraw_registration', 'get_my_dashboard')
+    and prosecdef`);
+  assert.equal(privateDefiners, 'get_my_dashboard,register,update_profile,withdraw_registration');
+
+  const privateCallable = (role) => sql(`select coalesce(string_agg(proname, ',' order by proname), '') from pg_proc
+    where pronamespace = 'private'::regnamespace
+    and proname in ('register', 'update_profile', 'withdraw_registration', 'get_my_dashboard')
+    and has_function_privilege('${role}', oid, 'execute')`);
+  assert.equal(privateCallable('authenticated'), 'get_my_dashboard,register,update_profile,withdraw_registration');
+  assert.equal(privateCallable('anon'), '');
 });
 
 test('anonymous visitors read public event data but no profiles', () => {
