@@ -540,3 +540,7 @@ revoke execute on function private.guardian_review_queue() from public,anon,auth
 grant execute on function private.guardian_review_queue() to postgres;
 revoke execute on function public.guardian_review_queue() from public,anon,authenticated,service_role;
 grant execute on function public.guardian_review_queue() to service_role;
+-- The Edge Function invokes the reviewer wrapper with the service-role client.
+-- Keep this wrapper unavailable to browser roles; reviewer authorization is checked in the Edge Function.
+grant execute on function public.guardian_consent_review(uuid,text,text,text,uuid) to service_role;
+
