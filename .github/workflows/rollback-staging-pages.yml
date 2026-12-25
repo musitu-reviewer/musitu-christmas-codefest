@@ -102,6 +102,10 @@ jobs:
           git checkout --detach "$BASELINE_SHA"
           npm run build
           echo "Rollback source restored to $BASELINE_SHA"
+        env:
+          SUPABASE_URL: ${{ secrets.CODEFEST_STAGING_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.CODEFEST_STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SITE_URL: https://staging.musitu-christmas-codefest.pages.dev
 
       - name: Redeploy baseline as rollback
         uses: cloudflare/wrangler-action@v3
