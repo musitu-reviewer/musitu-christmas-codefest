@@ -80,7 +80,7 @@ const signOutRow=()=>h('div',{class:'row'},button('Sign out',async()=>{await sig
 function render(d:any){
  const leave=signOutRow();
  if(!d.profile||d.profile.status==='withdrawn'){
-  if(d.guardian_consent_status==='guardian_consent_verified'&&d.eligibility?.age_band==='minor'){root.replaceChildren(minorRegistration(d),leave);return;}
+  if(d.guardian_consent_status==='guardian_consent_verified'){root.replaceChildren(minorRegistration(d),leave);return;}
   root.replaceChildren(d.registration_open?eligibilityStart(d):panel('Registration',h('p',{},`Signed in as ${d.email}. ${CLOSED} Questions: `,support())),leave);return;
  }
  if(d.profile.status==='disqualified'){root.replaceChildren(panel('Registration status',h('p',{},'Your registration is disqualified. Contact ',support(),'.')),leave);return;}
@@ -130,7 +130,7 @@ async function start(){
 say('Loading…');await act(null,async()=>{
   try{await finishSignIn();}catch(e){signedOut();throw e;}
   if(!(await session())){signedOut();const [s]=await select('event_settings?select=registration_open,registration_opens_at,registration_closes_at');open=s.registration_open&&Date.now()>=Date.parse(s.registration_opens_at)&&Date.now()<=Date.parse(s.registration_closes_at);signedOut();say('');return;}
-  try{tracks=(await select<{slug:string;name:string}>('tracks?select=slug,name&order=id')).map(t=>[t.slug,t.name]);await refresh();}
+  try{tracks=(await select<{slug:string;name:string}>('tracks?select=slug,name&order=id')).map(t=>[t.slug,t.name]);const current=await session();const roles=(current?.user?.app_metadata?.codefest_roles??[]) as string[];if(new URLSearchParams(location.search).get('reviewer')==='1'&&Array.isArray(roles)&&roles.includes('safeguarding_reviewer')){reviewerPanel();say('');return;}await refresh();}
   catch(e){root.replaceChildren(panel('Your dashboard could not be loaded',button('Try again',async()=>{await start();})),signOutRow());throw e;}say('');
  });
 }
