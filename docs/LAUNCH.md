@@ -38,6 +38,14 @@ Record each result with its date and the commit tested.
 - [ ] Redeploy the previous build (rollback rehearsal)
 - [ ] Keyboard, screen-reader and low-end Android checks
 
+## Open registration
+Registration is closed until you open it. After the acceptance checks pass and the legal pages are
+approved, run this in the SQL editor:
+```sql
+update public.event_settings set registration_open = true;
+```
+Set it to `false` to close registration again. On staging, open it before testing.
+
 ## 5. Release and rollback
 The organiser is the only person who approves; no second reviewer is required. Protect `main` with a
 ruleset: pull request required, no direct or force pushes, and the `database`, `web`, `codeql` and

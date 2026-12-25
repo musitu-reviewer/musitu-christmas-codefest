@@ -55,7 +55,7 @@ export const window = (phase) => {
     building: ['-1 day', '-1 hour', '+7 days'],
     closed: ['-10 days', '-9 days', '-1 hour'],
   }[phase];
-  sql(`update public.event_settings set
+  sql(`update public.event_settings set registration_open = true,
     registration_opens_at = now() + interval '${at[0]}', registration_closes_at = now() + interval '30 days',
     event_opens_at = now() + interval '${at[1]}', submissions_close_at = now() + interval '${at[2]}',
     judging_ends_at = now() + interval '40 days', results_at = now() + interval '41 days'`);

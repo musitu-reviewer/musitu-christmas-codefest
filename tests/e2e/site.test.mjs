@@ -160,6 +160,7 @@ test('register, edit, withdraw and return, without seeing anyone else', async ()
   await register(ada, 'Ada Moyo');
   await ada.getByText('Registered as Ada Moyo').waitFor();
   await ada.getByText('Team tools and project submission are not open yet.').waitFor();
+  await ada.getByText('Times of day are provisional').waitFor();
   assert.deepEqual(await audit(ada), clean, 'signed-in dashboard');
   assert.deepEqual(await axe(ada), [], 'signed-in dashboard');
 
@@ -190,6 +191,54 @@ test('register, edit, withdraw and return, without seeing anyone else', async ()
   await register(ada, 'Ada Moyo');
   assert.equal(profiles(), before);
   assert.deepEqual(problems, []);
+});
+
+test('signing out ends the session on this device even if the server fails', async () => {
+  const page = await signIn('Google');
+  await page.route('**/auth/v1/logout**', (route) => route.abort());
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Continue with Google' }).waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem('codefest.session')), null);
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue with Google' }).waitFor();
+  await page.context().close();
+});
+
+test('a dashboard that cannot load still offers retry and sign out', async () => {
+  const page = await signIn('GitHub');
+  await page.route('**/rest/v1/rpc/get_my_dashboard', (route) => route.abort());
+  await page.reload();
+  await page.getByRole('button', { name: 'Try again' }).waitFor();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Continue with GitHub' }).waitFor();
+  await page.context().close();
+});
+
+test('while registration is closed the site says so and offers no form', async () => {
+  // Start from nobody registered, then close.
+  sql('delete from public.profiles; update public.event_settings set registration_open = false');
+  const visiting = await visitor();
+  await visiting.goto(`${server.origin}/app.html`);
+  await visiting.getByText('Registration is not open at the moment.').waitFor();
+  const page = await visitor();
+  await page.goto(`${server.origin}/app.html`);
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await page.getByText('Signed in as google-user@example.test').waitFor();
+  assert.equal(await page.locator('#app input').count(), 0);
+  window('building');
+  await visiting.context().close();
+  await page.context().close();
+});
+
+test('new-style publishable keys are never sent as bearer tokens', async () => {
+  build({ SUPABASE_URL: `http://127.0.0.1:${PORT}`, SUPABASE_ANON_KEY: 'sb_publishable_test' });
+  const page = await visitor();
+  const request = page.waitForRequest('**/rest/v1/event_settings**');
+  await page.goto(`${server.origin}/app.html`);
+  const headers = await (await request).allHeaders();
+  assert.equal(headers.apikey, 'sb_publishable_test');
+  assert.equal(headers.authorization, undefined);
+  await page.context().close();
 });
 
 test('a site with no sign-in service says so and offers no fake form', async () => {

@@ -3,11 +3,12 @@ import { AuthClient, type Session } from '@supabase/auth-js';
 import { explain } from './lib.ts';
 
 declare global {
-  interface Window { CODEFEST?: { supabaseUrl: string; anonKey: string } }
+  interface Window { CODEFEST?: { supabaseUrl: string; anonKey: string; timesConfirmed?: boolean } }
 }
 
 const KEY = 'codefest.session';
 const config = () => window.CODEFEST ?? { supabaseUrl: '', anonKey: '' };
+export const timesConfirmed = (): boolean => config().timesConfirmed === true;
 export const configured = (): boolean => Boolean(config().supabaseUrl && config().anonKey);
 const base = () => config().supabaseUrl.replace(/\/$/, '');
 
@@ -65,8 +66,13 @@ export async function finishSignIn(): Promise<void> {
   }
 }
 
+/** Always ends the session on this device, even if the server cannot be reached. */
 export async function signOut(): Promise<void> {
-  await auth().signOut({ scope: 'local' });
+  try {
+    await auth().signOut({ scope: 'local' });
+  } finally {
+    localStorage.removeItem(KEY);
+  }
 }
 
 async function call(path: string, token: string | undefined, body?: unknown): Promise<any> {

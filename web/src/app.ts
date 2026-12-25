@@ -1,5 +1,5 @@
 // Participant dashboard. All permissions are enforced by the database; this only presents them.
-import { configured, finishSignIn, rpc, select, session, signInWith, signOut } from './client.ts';
+import { configured, finishSignIn, rpc, select, session, signInWith, signOut, timesConfirmed } from './client.ts';
 import { button, field, form, h, options, say, act } from './dom.ts';
 import { harare } from './lib.ts';
 
@@ -18,9 +18,13 @@ async function run(call: Promise<unknown>, done: string): Promise<string> {
   return done;
 }
 
+const CLOSED = 'Registration is not open at the moment.';
+let open = true;
+
 function signedOut() {
   root.replaceChildren(
     panel('Sign in or register',
+      !open && h('p', {}, h('strong', {}, CLOSED), ' If you have already registered, sign in below.'),
       h('p', {}, 'New here? Signing in creates your account; you then complete your registration.'),
       h('div', { class: 'row' },
         button('Continue with Google', () => signInWith('google')),
@@ -56,10 +60,13 @@ function registration(d: any) {
           h('a', { href: 'privacy.html', target: '_blank' }, 'privacy policy'), '.'))));
 }
 
+const signOutRow = () => h('div', { class: 'row' }, button('Sign out', async () => { await signOut(); signedOut(); return 'Signed out.'; }, true));
+
 function render(d: any) {
-  const leave = h('div', { class: 'row' }, button('Sign out', async () => { await signOut(); signedOut(); return 'Signed out.'; }, true));
+  const leave = signOutRow();
   if (!d.profile || d.profile.status === 'withdrawn') {
-    root.replaceChildren(registration(d), leave);
+    root.replaceChildren(d.registration_open ? registration(d)
+      : panel('Registration', h('p', {}, `Signed in as ${d.email}. ${CLOSED} Questions: `, support(), '.')), leave);
     return;
   }
   if (d.profile.status === 'disqualified') {
@@ -70,7 +77,9 @@ function render(d: any) {
   root.replaceChildren(
     panel('Registration status', h('p', {}, `Registered as ${d.profile.display_name} (${d.email}).`)),
     panel('Teams and projects', h('p', {}, 'Team tools and project submission are not open yet.')),
-    panel('Programme and deadlines', h('ul', {},
+    panel('Programme and deadlines',
+      !timesConfirmed() && h('p', {}, 'Times of day are provisional until the organiser confirms them.'),
+      h('ul', {},
       h('li', {}, `Event opens: ${harare(s.event_opens_at)}`),
       h('li', {}, `Submissions close: ${harare(s.submissions_close_at)}`),
       h('li', {}, `Results: ${harare(s.results_at)}`))),
@@ -96,9 +105,23 @@ async function start() {
   say('Loading…');
   await act(null, async () => {
     try { await finishSignIn(); } catch (e) { signedOut(); throw e; }
-    if (!(await session())) { signedOut(); say(''); return; }
-    tracks = (await select<{ slug: string; name: string }>('tracks?select=slug,name&order=id')).map((t) => [t.slug, t.name]);
-    await refresh();
+    if (!(await session())) {
+      signedOut();
+      const [s] = await select('event_settings?select=registration_open,registration_opens_at,registration_closes_at');
+      open = s.registration_open && Date.now() >= Date.parse(s.registration_opens_at) && Date.now() <= Date.parse(s.registration_closes_at);
+      signedOut();
+      say('');
+      return;
+    }
+    try {
+      tracks = (await select<{ slug: string; name: string }>('tracks?select=slug,name&order=id')).map((t) => [t.slug, t.name]);
+      await refresh();
+    } catch (e) {
+      // Never leave a signed-in person with no way out.
+      root.replaceChildren(panel('Your dashboard could not be loaded',
+        h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => location.reload() }, 'Try again'))), signOutRow());
+      throw e;
+    }
     say('');
   });
 }

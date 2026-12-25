@@ -27,6 +27,7 @@ for (const file of ['styles.css', 'favicon.svg', 'og.png']) {
 }
 writeFileSync(`${out}/config.js`, `window.CODEFEST = ${JSON.stringify({
   supabaseUrl: env.SUPABASE_URL ?? '', anonKey: env.SUPABASE_ANON_KEY ?? '',
+  timesConfirmed: event.timesConfirmed,
 })};\n`);
 
 // Response headers, in the format used by Netlify and Cloudflare Pages.

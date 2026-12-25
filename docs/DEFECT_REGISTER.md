@@ -25,3 +25,8 @@ It does not mean verified against real services.
 | CF-020 | High | `sb_` API keys were also sent as bearer tokens. | Sign-in could fail on a new project. | Send them as `apikey` only. | Staging. | Addressed; unverified on a real project |
 | CF-022 | Medium | Hand-written sign-in code. | Unmaintained security code. | `@supabase/auth-js`. | Browser tests. | Addressed |
 | CF-029 | Low | Two simultaneous first registrations both succeeded and the second overwrote the first. | Stored details could differ from what the person saw accepted. | Replace only withdrawn rows. | `tests/db/registration.test.mjs` | Addressed |
+| CF-030 | High | A failed sign-out request could leave the session on a shared computer. | Next person sees the account. | Always remove the local session. | Browser test. | Addressed |
+| CF-031 | Medium | Names such as "T.Moyo" were refused as web addresses. | People could not register with their name. | Match common web endings only. | `tests/db` | Addressed |
+| CF-032 | Medium | A dashboard that failed to load offered no retry or sign-out. | Person stuck. | Retry and sign-out panel. | Browser test. | Addressed |
+| CF-033 | Low | A track change after the deadline was ignored but reported as saved. | Misleading message. | Refuse with an explanation. | `tests/db` | Addressed |
+| CF-034 | High | A freshly deployed database accepted registrations under unapproved terms. | Invalid consent. | `registration_open` defaults to false. | `tests/db`, browser test. | Addressed |

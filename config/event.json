@@ -11,7 +11,7 @@
   "maxTeamSize": 4,
   "winningTeams": 3,
   "programme": [
-    { "when": "2 January", "title": "Event opens", "detail": "The build period begins and entries can be saved." },
+    { "when": "2 January", "title": "Event opens", "detail": "The build period begins." },
     { "when": "2 – 9 January", "title": "Build", "detail": "Build your project, alone or as a team of up to four." },
     { "when": "9 January", "title": "Submission deadline", "detail": "Submit before the deadline. Teams lock when it passes." },
     { "when": "10 – 12 January", "title": "Judging", "detail": "Submitted projects are scored against the published criteria." },

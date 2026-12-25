@@ -8,6 +8,8 @@ create table public.event_settings (
   id boolean primary key default true check (id),
   registration_opens_at timestamptz not null,
   registration_closes_at timestamptz not null,
+  -- Closed until the organiser opens it after staging acceptance (docs/LAUNCH.md).
+  registration_open boolean not null default false,
   event_opens_at timestamptz not null,
   submissions_close_at timestamptz not null,
   judging_ends_at timestamptz not null,
@@ -100,7 +102,9 @@ language plpgsql immutable set search_path = '' as $$
 declare v text := regexp_replace(btrim(coalesce(value, '')), '\s+', ' ', 'g');
 begin
   if char_length(v) < 2 or char_length(v) > 60
-     or v ~* '([/<>@]|www\.|[[:cntrl:]]|[[:alnum:]-]\.[[:alpha:]]{2,}|[0-9]+\.[0-9]+\.[0-9]+)' then
+     or v ~* '([/<>@]|www\.|[[:cntrl:]]|[0-9]+\.[0-9]+\.[0-9]+)'
+     -- Common web endings only, so that names such as "T.Moyo" are accepted.
+     or v ~* '[[:alnum:]-]\.(com|net|org|info|biz|io|co|me|ai|app|dev|xyz|top|site|online|link|ru|ly|uk|za|zw|ke|ng)\y' then
     perform private.fail('invalid_name');
   end if;
   return v;
@@ -137,7 +141,7 @@ begin
   select status into current_status from public.profiles where user_id = uid for no key update;
   if current_status = 'registered' then perform private.fail('already_registered'); end if;
   if current_status = 'disqualified' then perform private.fail('not_allowed'); end if;
-  if now() < s.registration_opens_at or now() > s.registration_closes_at then
+  if not s.registration_open or now() < s.registration_opens_at or now() > s.registration_closes_at then
     perform private.fail('registration_closed');
   end if;
   if p_terms_version is distinct from s.terms_version then perform private.fail('terms_outdated'); end if;
@@ -163,13 +167,17 @@ language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_participant();
 begin
   perform private.check_profile(p_team_preference, p_country);
+  -- The track preference is fixed once submissions close: say so rather than ignore a change.
+  if now() > (select submissions_close_at from public.event_settings)
+     and private.track_id(p_track) is distinct from
+         (select track_id from public.profiles where user_id = uid) then
+    perform private.fail('track_locked');
+  end if;
   update public.profiles set
     display_name = private.clean_name(p_display_name),
     country = nullif(btrim(p_country), ''),
     team_preference = p_team_preference,
-    -- The track preference is fixed once submissions close.
-    track_id = case when now() <= (select submissions_close_at from public.event_settings)
-                    then private.track_id(p_track) else track_id end,
+    track_id = private.track_id(p_track),
     kiro_interest = coalesce(p_kiro, false),
     updated_at = now()
   where user_id = uid;
@@ -193,7 +201,9 @@ begin
     'profile', (select to_jsonb(p) || jsonb_build_object('track', t.slug)
                 from public.profiles p left join public.tracks t on t.id = p.track_id
                 where p.user_id = uid),
-    'settings', (select to_jsonb(s) from public.event_settings s));
+    'settings', (select to_jsonb(s) from public.event_settings s),
+    'registration_open', (select registration_open and now() between registration_opens_at
+                          and registration_closes_at from public.event_settings));
 end $$;
 
 -- Nothing is executable unless granted here.

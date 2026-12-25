@@ -1,6 +1,11 @@
 import test, { before } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { as, asAsync, sql, q, fails, newUser, participant, window, registerSql } from './helpers.mjs';
+
+// Read at import, before any test moves the event window.
+const seeded = JSON.parse(sql('select row_to_json(s) from public.event_settings s'));
+const event = JSON.parse(readFileSync(new URL('../../config/event.json', import.meta.url), 'utf8'));
 
 before(() => window('building'));
 
@@ -10,6 +15,21 @@ const registerAs = (id, name, preference = 'solo') =>
 const update = (id, { name = 'Ada', country = '', preference = 'solo', track = '' } = {}) =>
   as(id, `select public.update_profile(${q(name)}, ${q(country)}, ${q(preference)}, ${q(track)}, false)`);
 const field = (id, column) => sql(`select ${column} from public.profiles where user_id = ${q(id)}`);
+
+test('a fresh database is closed to registration and matches the published dates', () => {
+  assert.equal(seeded.registration_open, false);
+  const pairs = { event_opens_at: 'opens', submissions_close_at: 'deadline', judging_ends_at: 'judgingEnds', results_at: 'results' };
+  for (const [column, key] of Object.entries(pairs)) assert.equal(Date.parse(seeded[column]), Date.parse(event[key]), column);
+});
+
+test('nobody can register until the organiser opens registration', () => {
+  sql('update public.event_settings set registration_open = false');
+  const u = newUser();
+  fails(() => registerAs(u.id, 'Ada'), 'registration_closed');
+  assert.equal(JSON.parse(as(u.id, 'select public.get_my_dashboard()')).registration_open, false);
+  window('building');
+  assert.equal(JSON.parse(as(u.id, 'select public.get_my_dashboard()')).registration_open, true);
+});
 
 test('this release holds registration tables only', () => {
   assert.equal(sql(`select string_agg(relname, ',' order by relname) from pg_class
@@ -93,9 +113,13 @@ test('registration opens and closes on time', () => {
   window('building');
 });
 
+test('ordinary names with full stops are accepted', () => {
+  for (const name of ['T.Moyo', 'Dr.Dube', 'J. Smith Jr.', 'Mary-Jane St.John']) registerAs(newUser().id, name);
+});
+
 test('names that carry links or markup are refused, on registration and on edit', () => {
   const editor = participant();
-  for (const name of ['Win at http://bad.example', 'see www.bad', '<b>x</b>', 'claim-prize.com now', 'a@b', 'x', 'y'.repeat(61)]) {
+  for (const name of ['Win at http://bad.example', 'see www.bad', '<b>x</b>', 'claim-prize.com now', 'win.co.zw', 'bit.ly', '10.0.0.1', 'a@b', 'x', 'y'.repeat(61)]) {
     fails(() => registerAs(newUser().id, name), 'invalid_name');
     fails(() => update(editor.id, { name }), 'invalid_name');
   }
@@ -118,8 +142,10 @@ test('Kiro interest is optional and defaults to false', () => {
 test('the track preference is fixed once submissions close', () => {
   const u = participant();
   window('closed');
-  update(u.id, { track: 'responsible-ai' });
+  fails(() => update(u.id, { track: 'responsible-ai' }), 'track_locked');
   assert.equal(field(u.id, 'track_id'), '1');
+  update(u.id, { track: 'agentic-ai', name: 'Still editable' });
+  assert.equal(field(u.id, 'display_name'), 'Still editable');
   window('building');
   update(u.id, { track: 'responsible-ai' });
   assert.equal(field(u.id, 'track_id'), '5');

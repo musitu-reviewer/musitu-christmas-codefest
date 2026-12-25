@@ -23,8 +23,8 @@ test('the site and the database agree on tracks and dates', () => {
 });
 
 test('targets are never published as if they were figures achieved', () => {
-  const published = read('config/event.json') + read('web/pages.mjs');
-  assert.doesNotMatch(published, /2,000|1,000 (active|builders)|500 (completed|projects)/);
+  const published = read('config/event.json') + read('web/pages.mjs') + read('web/src/app.ts');
+  assert.doesNotMatch(published, /2[, ]?000\+? (registr|participants)|1[, ]?000\+? (active|builders)|500\+? (completed|projects|submissions)/i);
 });
 
 test('every error the database raises has a readable message', () => {

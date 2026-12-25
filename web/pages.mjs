@@ -136,6 +136,7 @@ ${event.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p
 <h2>What is collected and why</h2>
 <table><caption>Personal data</caption><thead><tr><th scope="col">Data</th><th scope="col">Why</th></tr></thead><tbody>
 <tr><th scope="row">Email address, and the sign-in identifier and basic profile from Google or GitHub</th><td>To sign you in, verify you and send event messages</td></tr>
+<tr><th scope="row">Internet address and browser details, recorded by the sign-in and hosting providers</th><td>To keep sessions secure and prevent abuse</td></tr>
 <tr><th scope="row">Display name</th><td>To show teammates and organisers who you are</td></tr>
 <tr><th scope="row">Country (optional)</th><td>To understand international participation</td></tr>
 <tr><th scope="row">Team preference and track</th><td>To plan the event</td></tr>

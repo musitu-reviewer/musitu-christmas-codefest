@@ -4,6 +4,10 @@
 Only `SUPABASE_URL`, the publishable key and `SITE_URL` reach the browser. OAuth client secrets stay in
 the Supabase dashboard. Never put a service-role key or database password in the build or repository.
 
+## Opening and closing registration
+`update public.event_settings set registration_open = true;` (or `false`). It also needs the current time to be
+inside the registration window.
+
 ## Viewing and moderating registrations
 There is no organiser area in this release. Use the Supabase SQL editor.
 

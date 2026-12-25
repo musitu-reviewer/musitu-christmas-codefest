@@ -12,6 +12,7 @@ export const MESSAGES: Record<string, string> = {
   invalid_country: 'The country name is too long.',
   invalid_track: 'Choose a track from the list.',
   invalid_team_preference: 'Choose how you would like to take part.',
+  track_locked: 'The track preference cannot change after submissions close.',
   rate_limited: 'Too many attempts. Try again later.',
   access_denied: 'Sign-in was cancelled.',
   other_browser: 'Finish signing in using the same browser you started in.',
