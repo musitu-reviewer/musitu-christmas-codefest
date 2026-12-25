@@ -10,7 +10,7 @@
 | Guardianship review | Human review workflow implemented; independent reviewer appointment/role assignment and staging test pending |
 | Guardian withdrawal | Guardian withdrawal token flow and eligibility revocation implemented; staging verification pending |
 | Optional publicity | Guardian-only optional publicity choices, default false; guardian-side change/withdrawal flow still requires acceptance |
-| Private records | RLS enabled/forced; 24 local DB scenarios cover private-table denial and server-only RPC grants; hosted RLS pending |
+| Private records | RLS enabled/forced; 26 local DB scenarios cover private-table denial and server-only RPC grants; hosted RLS pending |
 | Server-side rules | Server-side age, guardian affirmation/review and assent checks implemented; CI/staging verification pending |
 | Teams | Every minor checked individually at admission/change | Central eligibility helper implemented; team feature not yet present |
 | Safeguarding | Lead/deputy assigned, adult communications supervised, reporting channel monitored | Role assignment and training outstanding |
@@ -21,7 +21,7 @@
 | Zimbabwe regulatory assessment | Controller licence, DPO, processing/transfer notices, breach reporting | Regulatory assessment documented; controller/licence, DPO/DP2, processing/transfer notices and processor terms remain owner decisions/evidence |
 | Retention | Deletion/anonymisation by 12 July 2027 or documented narrow exception | Retention policy retained; automated deletion job and restore evidence not yet verified |
 | Staging backup | Encrypted archive, checksum and isolated restore rehearsal | Previously verified; refresh before any future schema change |
-| RLS testing | anon, participant A/B, service_role and privileged admin test | Local automated DB tests now include 24 guardian scenarios; hosted direct RLS tests pending |
+| RLS testing | anon, participant A/B, service_role and privileged admin test | Local automated DB tests now include 26 guardian scenarios; hosted direct RLS tests pending |
 | UI/accessibility | Android, keyboard, screen reader, zoom, mobile and OAuth regression | Earlier physical-device acceptance reported passed; regression after guardian changes and screen-reader/zoom retest outstanding |
 | Auth hardening | Supabase leaked-password protection enabled | Current security advisor reports this disabled; enable before release |
 | Registration remains closed | DB value and app behaviour confirm false | Must remain false throughout |
