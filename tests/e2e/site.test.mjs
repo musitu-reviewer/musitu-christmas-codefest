@@ -113,6 +113,28 @@ test('approved age and retention rules are visible while legal copy remains mark
   await page.context().close();
 });
 
+
+test('guardian email link requires the guardian to affirm consent themselves', async () => {
+  const page = await visitor(390);
+  await page.goto(`${server.origin}/app.html?guardian_token=${'a'.repeat(64)}`);
+  await page.getByRole('heading', { name: 'Parent or legal guardian consent' }).waitFor();
+  await page.getByLabel('I am this participant’s parent or legal guardian and have authority to give this consent.').waitFor();
+  await page.getByLabel('I consent to this young person taking part in MUSITU Christmas Codefest.').waitFor();
+  await page.getByLabel('I have read and acknowledge the children’s privacy notice.').waitFor();
+  for (const label of ['Photographs', 'Video', 'Promotional use']) assert.equal(await page.getByLabel(label).isChecked(), false);
+  await page.getByRole('button', { name: 'Confirm guardian consent' }).waitFor();
+  await page.context().close();
+});
+
+test('guardian withdrawal link requires an explicit confirmation', async () => {
+  const page = await visitor(390);
+  await page.goto(`${server.origin}/app.html?guardian_withdrawal_token=${'b'.repeat(64)}`);
+  await page.getByRole('heading', { name: 'Withdraw guardian consent' }).waitFor();
+  assert.equal(await page.getByLabel('I confirm that I want to withdraw this guardian consent.').isChecked(), false);
+  await page.getByRole('button', { name: 'Confirm withdrawal' }).waitFor();
+  await page.context().close();
+});
+
 test('the skip link is the first thing a keyboard reaches', async () => {
   const page = await visitor();
   await page.goto(`${server.origin}/index.html`);
