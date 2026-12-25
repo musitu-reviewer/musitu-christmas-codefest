@@ -156,11 +156,69 @@ jobs:
             E'\\n' ORDER BY table_name, ordinal_position
           ), ''))
           FROM information_schema.columns WHERE table_schema = 'public';
-          SELECT 'CONSTRAINTS|' || md5(coalesce(string_agg(
-            table_name || ':' || constraint_name || ':' || constraint_type,
-            E'\\n' ORDER BY table_name, constraint_name
+          SELECT 'CONSTRAINT|' || table_name || '|' || constraint_name || '|' || constraint_type
+          FROM information_schema.table_constraints
+          WHERE table_schema = 'public'
+            -- PostgreSQL synthesizes NOT NULL check names from relation OIDs.
+            -- Those names necessarily change after restore; nullability is
+            -- already covered by the column fingerprint above.
+            AND constraint_name !~ '^2200_[0-9]+_[0-9]+_not_null
+          SELECT 'RLS|' || md5(coalesce(string_agg(
+            c.relname || ':' || c.relrowsecurity::text || ':' || c.relforcerowsecurity::text,
+            E'\\n' ORDER BY c.relname
           ), ''))
-          FROM information_schema.table_constraints WHERE table_schema = 'public';
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p');
+          SELECT 'POLICY|' || schemaname || '|' || tablename || '|' || policyname || '|' ||
+            permissive || '|' || roles::text || '|' || cmd || '|' ||
+            coalesce(qual, '') || '|' || coalesce(with_check, '')
+          FROM pg_policies WHERE schemaname = 'public'
+          ORDER BY schemaname, tablename, policyname;
+          SELECT 'DATA|' || table_name || '|' || row_count::text || '|' || content_md5
+          FROM restore_fingerprints ORDER BY table_name;
+          SELECT 'KEY_TABLES|' ||
+            (to_regclass('public.event_settings') IS NOT NULL)::text || '|' ||
+            (to_regclass('public.tracks') IS NOT NULL)::text || '|' ||
+            (to_regclass('public.profiles') IS NOT NULL)::text || '|' ||
+            (to_regclass('auth.users') IS NOT NULL)::text;
+          SQL
+          chmod 600 restore-input/fingerprint.sql
+          docker exec -e DATABASE_URL="$DATABASE_URL" codefest-restore-target \
+            sh -euc 'psql "$DATABASE_URL" -X -A -t -v ON_ERROR_STOP=1 -f /restore/fingerprint.sql' \
+            > restore-input/source-fingerprint.txt
+          docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
+            psql "postgresql://supabase_admin:$RESTORE_PASSWORD@127.0.0.1:5432/codefest_restore_rehearsal" \
+            -X -A -t -v ON_ERROR_STOP=1 -f /restore/fingerprint.sql \
+            > restore-input/restored-fingerprint.txt
+          diff -u restore-input/source-fingerprint.txt restore-input/restored-fingerprint.txt
+          key_tables="$(docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
+            psql "postgresql://supabase_admin:$RESTORE_PASSWORD@127.0.0.1:5432/codefest_restore_rehearsal" \
+            -X -A -t -v ON_ERROR_STOP=1 \
+            -c "SELECT (to_regclass('public.event_settings') IS NOT NULL)::int + (to_regclass('public.tracks') IS NOT NULL)::int + (to_regclass('public.profiles') IS NOT NULL)::int;")"
+          [[ "$key_tables" == "3" ]] || { echo "One or more required Codefest application tables are missing." >&2; exit 1; }
+          registration_open="$(docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
+            psql "postgresql://supabase_admin:$RESTORE_PASSWORD@127.0.0.1:5432/codefest_restore_rehearsal" \
+            -X -A -t -v ON_ERROR_STOP=1 \
+            -c "SELECT registration_open FROM public.event_settings WHERE id = true;")"
+          [[ "$registration_open" == "f" ]] || { echo "Restored staging registration flag is not false as expected." >&2; exit 1; }
+          echo "Schema, constraints, RLS, policies, public-table row counts/content fingerprints, required tables, and closed-registration setting all match staging."
+
+      - name: Report restore rehearsal
+        if: success()
+        run: |
+          echo "ISOLATED_RESTORE=PASS"
+          echo "POSTGRES_IMAGE=supabase/postgres:17.12.0.012"
+          echo "STAGING_DATABASE_MODIFIED=false"
+          echo "RESTORE_TARGET=disposable GitHub Actions container"
+
+      - name: Remove disposable database and plaintext files
+        if: always()
+        shell: bash
+        run: |
+          docker rm --force codefest-restore-target >/dev/null 2>&1 || true
+          rm -f restore-input/staging.dump restore-input/archive-list.txt restore-input/fingerprint.sql
+
+          ORDER BY table_name, constraint_name;
           SELECT 'RLS|' || md5(coalesce(string_agg(
             c.relname || ':' || c.relrowsecurity::text || ':' || c.relforcerowsecurity::text,
             E'\\n' ORDER BY c.relname
