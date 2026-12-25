@@ -164,8 +164,8 @@ async function signIn(provider, width = 390, dob = '2000-01-01', expectedRoute =
     await page.getByLabel('Date of birth').fill(dob);
     await page.getByRole('button', { name: 'Continue' }).click();
     if (expectedRoute === 'minor') await page.getByLabel('Guardian full name').waitFor();
-    else if (expectedRoute === 'adult-closed') await page.getByText('Adult registration is not available.').waitFor();
-    else if (expectedRoute === 'under13') await page.getByText(/under 13/).waitFor();
+    else if (expectedRoute === 'adult-closed') await page.locator('#status').filter({ hasText: 'Adult registration is not available.' }).waitFor();
+    else if (expectedRoute === 'under13') await page.locator('#status').filter({ hasText: /under 13/ }).waitFor();
     else await page.getByLabel('Display name').waitFor();
   }
   return page;
