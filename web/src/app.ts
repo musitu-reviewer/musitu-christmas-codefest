@@ -1,131 +1,106 @@
-// Participant dashboard. All permissions are enforced by the database; this only presents them.
+// Participant dashboard and approved guardian-consent flow.
 import { configured, finishSignIn, rpc, select, session, signInWith, signOut, timesConfirmed } from './client.ts';
 import { button, field, form, h, options, say, act } from './dom.ts';
 import { harare } from './lib.ts';
 
-const root = document.getElementById('app')!;
-const SUPPORT = 'support@mftintelligence.com';
-let tracks: [string, string][] = [];
-
-const panel = (title: string, ...children: (Node | string | null | false)[]) =>
-  h('section', { class: 'panel' }, h('h2', {}, title), ...children.filter(Boolean) as (Node | string)[]);
-const text = (f: FormData, k: string) => String(f.get(k) ?? '');
-const support = () => h('a', { href: `mailto:${SUPPORT}` }, SUPPORT);
-
-async function run(call: Promise<unknown>, done: string): Promise<string> {
-  await call;
-  await refresh();
-  return done;
+const root=document.getElementById('app')!;
+const SUPPORT='support@mftintelligence.com';
+let tracks:[string,string][]=[];
+let open=true;
+const CLOSED='Registration is not open at the moment.';
+const panel=(title:string,...children:(Node|string|null|false)[])=>h('section',{class:'panel'},h('h2',{},title),...children.filter(Boolean) as (Node|string)[]);
+const text=(f:FormData,k:string)=>String(f.get(k)??'');
+const support=()=>h('a',{href:`mailto:${SUPPORT}`},SUPPORT);
+async function run(call:Promise<unknown>,done:string){await call;await refresh();return done;}
+function signedOut(){root.replaceChildren(panel('Sign in or register',
+ !open&&h('p',{},h('strong',{},CLOSED),' If you have already registered, sign in below.'),
+ h('p',{},'Sign in with your own Google or GitHub account.'),
+ h('div',{class:'row'},button('Continue with Google',()=>signInWith('google')),button('Continue with GitHub',()=>signInWith('github'))),
+ h('p',{},'If you cannot access your account, recover it with your sign-in provider or contact ',support(),'.')));}
+function profileFields(p:any){return[
+ field('Display name',h('input',{name:'name',required:true,minlength:2,maxlength:60,autocomplete:'name',value:p?.display_name??''})),
+ field('Country (optional)',h('input',{name:'country',maxlength:60,autocomplete:'country-name',value:p?.country??''})),
+ field('How would you like to take part?',h('select',{name:'preference'},...options([['undecided','Not sure yet'],['solo','On my own'],['form','Form a team'],['join','Join a team']],p?.team_preference??'undecided'))),
+ field('Track preference',h('select',{name:'track'},...options([['','Not sure yet'],...tracks],p?.track??''))),
+ h('label',{class:'check'},h('input',{type:'checkbox',name:'kiro',checked:Boolean(p?.kiro_interest)}),'I would like to hear about Kiro (optional).')
+];}
+const profileArgs=(f:FormData)=>({p_display_name:text(f,'name'),p_country:text(f,'country'),p_team_preference:text(f,'preference'),p_track:text(f,'track'),p_kiro:f.has('kiro')});
+function eligibilityStart(d:any){
+ const dob=field('Date of birth',h('input',{type:'date',name:'dob',required:true,autocomplete:'bday',max:new Date().toISOString().slice(0,10)}),'Used privately to determine the correct eligibility route. It is not shown on your public profile.');
+ return panel('Eligibility and registration',
+ h('p',{},'Enter your date of birth. Adults aged 18 or older register independently. Participants aged 13–17 need verified parent/legal-guardian consent and their own assent. Children under 13 cannot register.'),
+ form('Continue',async f=>{
+  const date=text(f,'dob');if(!date)throw new Error('Enter your date of birth.');
+  const age=new Date().getUTCFullYear()-new Date(date+'T00:00:00Z').getUTCFullYear();
+  if(!Number.isFinite(Date.parse(date))||date>new Date().toISOString().slice(0,10))throw new Error('Enter a valid date of birth.');
+  if(age<13)return 'This event cannot accept registrations from anyone under 13. Contact the organisers if you need help.';
+  if(age<18){minorRequest(d,date);return 'Complete the guardian consent request below.';}
+  adultRegistration(d,date);
+  return 'Complete your adult registration below.';
+ },dob));
 }
-
-const CLOSED = 'Registration is not open at the moment.';
-let open = true;
-
-function signedOut() {
-  root.replaceChildren(
-    panel('Sign in or register',
-      !open && h('p', {}, h('strong', {}, CLOSED), ' If you have already registered, sign in below.'),
-      h('p', {}, 'New here? Signing in creates your account; you then complete your registration.'),
-      h('div', { class: 'row' },
-        button('Continue with Google', () => signInWith('google')),
-        button('Continue with GitHub', () => signInWith('github'))),
-      h('p', {}, 'Trouble signing in? Recover your Google or GitHub account with that provider, or email ', support(), '.')));
+function adultRegistration(d:any,date:string){
+ root.replaceChildren(panel('Adult registration',h('p',{},`Signed in as ${d.email}. Your date of birth is used for eligibility only.`),
+ form('Register',f=>run(rpc('register',{...profileArgs(f),p_age_attested:true,p_dob:date,p_assent:false,p_assent_version:null,p_terms_version:d.settings.terms_version}),'You are registered.'),
+ ...profileFields(d.profile),
+ h('label',{class:'check'},h('input',{type:'checkbox',name:'age',required:true}),'I confirm the date of birth above is accurate and that I am at least 18.'),
+ h('label',{class:'check'},h('input',{type:'checkbox',required:true}),'I agree to the terms, code of conduct and privacy notice.'))),signOutRow());
 }
-
-function profileFields(p: any) {
-  return [
-    field('Display name', h('input', { name: 'name', required: true, minlength: 2, maxlength: 60, autocomplete: 'name', value: p?.display_name ?? '' }), 'How you appear to the organisers and, later, to teammates.'),
-    field('Country (optional)', h('input', { name: 'country', maxlength: 60, autocomplete: 'country-name', value: p?.country ?? '' }), 'Helps us understand international participation.'),
-    field('How would you like to take part?', h('select', { name: 'preference' },
-      ...options([['undecided', 'Not sure yet'], ['solo', 'On my own'], ['form', 'Form a team'], ['join', 'Join a team']], p?.team_preference ?? 'undecided')), 'Used for planning. You can change it.'),
-    field('Track preference', h('select', { name: 'track' }, ...options([['', 'Not sure yet'], ...tracks], p?.track ?? '')), 'Used for planning.'),
-    h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'kiro', checked: Boolean(p?.kiro_interest) }),
-      'I would like to hear about Kiro (optional; it never affects eligibility or judging)'),
-  ];
+function minorRequest(d:any,date:string){
+ root.replaceChildren(panel('Parent or legal guardian consent',
+ h('p',{},'The parent or legal guardian must complete this form. The guardian email must be different from the participant email. The email link verifies contact ownership only; a trained human reviewer separately checks guardianship authority.'),
+ form('Send guardian consent link',async f=>{
+  if(!f.has('authority')||!f.has('participation')||!f.has('privacy'))throw new Error('The guardian must confirm authority, participation consent and the privacy notice.');
+  const res=await fetch(`${window.CODEFEST!.supabaseUrl.replace(/\/$/,'')}/functions/v1/guardian-consent`,{method:'POST',headers:{apikey:window.CODEFEST!.anonKey,authorization:`Bearer ${(await session())!.access_token}`,'content-type':'application/json'},body:JSON.stringify({action:'request',participant_date_of_birth:date,participant_email:d.email,guardian_name:text(f,'guardian_name'),guardian_email:text(f,'guardian_email'),guardian_phone:text(f,'guardian_phone'),relationship:text(f,'relationship'),authority_confirmed:true,participation_consent:true,privacy_notice_acknowledged:true,consent_version:d.settings.guardian_consent_version,privacy_version:d.settings.children_privacy_notice_version,photo:f.has('photo'),video:f.has('video'),marketing:f.has('marketing')})});
+  const data=await res.json();if(!res.ok)throw new Error(data?.error??'The request could not be sent. Contact the organisers.');
+  root.replaceChildren(panel('Check the guardian email',h('p',{},'A time-limited verification link has been sent to the guardian address. Registration remains pending until contact verification, independent human review and participant assent are complete.')),signOutRow());
+  return 'Guardian email request submitted.';
+ },
+ field('Guardian full name',h('input',{name:'guardian_name',required:true,minlength:2,maxlength:120,autocomplete:'name'})),
+ field('Guardian email',h('input',{name:'guardian_email',type:'email',required:true,autocomplete:'email'})),
+ field('Guardian phone (optional)',h('input',{name:'guardian_phone',type:'tel',autocomplete:'tel'})),
+ field('Relationship',h('select',{name:'relationship',required:true},...options([['parent','Parent'],['mother','Mother'],['father','Father'],['legal_guardian','Legal guardian']],''))),
+ h('label',{class:'check'},h('input',{type:'checkbox',name:'authority',required:true}),'I am the participant’s parent or legal guardian and have authority to give this consent.'),
+ h('label',{class:'check'},h('input',{type:'checkbox',name:'participation',required:true}),'I consent to the participant taking part in MUSITU Christmas Codefest.'),
+ h('label',{class:'check'},h('input',{type:'checkbox',name:'privacy',required:true}),'I have read and acknowledge the children’s privacy notice.'),
+ h('fieldset',{},h('legend',{},'Optional publicity permissions — all default to off'),
+ ...[['photo','Photographs'],['video','Video'],['marketing','Promotional use']].map(([name,label])=>h('label',{class:'check'},h('input',{type:'checkbox',name}),label)),
+ h('p',{},'These permissions are optional, separate from participation, and can be declined without affecting eligibility.')))),signOutRow());
 }
-const profileArgs = (f: FormData) => ({
-  p_display_name: text(f, 'name'), p_country: text(f, 'country'), p_team_preference: text(f, 'preference'),
-  p_track: text(f, 'track'), p_kiro: f.has('kiro'),
-});
-
-function registration(d: any) {
-  return panel('Complete your registration',
-    h('p', {}, `Signed in as ${d.email}.`),
-    d.profile ? h('p', {}, 'Your earlier registration was withdrawn. You can register again while registration is open.') : null,
-    form('Register', (f) => run(rpc('register', { ...profileArgs(f), p_age_attested: f.has('age'), p_terms_version: d.settings.terms_version }), 'You are registered.'),
-      ...profileFields(d.profile),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', required: true, name: 'age' }),
-        h('span', {}, 'I confirm I am at least 18 years old on the date I register.')),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', required: true, name: 'terms' }),
-        h('span', {}, 'I agree to the ', h('a', { href: 'terms.html', target: '_blank' }, 'terms'), ', ',
-          h('a', { href: 'conduct.html', target: '_blank' }, 'code of conduct'), ' and ',
-          h('a', { href: 'privacy.html', target: '_blank' }, 'privacy policy'), '.'))));
+function minorRegistration(d:any){
+ return panel('Participant assent and registration',
+ h('p',{},'Your guardian contact has been verified and your guardian’s authority independently reviewed. Read the assent statement with your guardian before continuing.'),
+ h('p',{},'I understand the event rules and code of conduct. I will treat others respectfully, protect private information, and ask an organiser for help if I feel unsafe. I understand that I may stop participating and ask for help at any time.'),
+ form('I agree and register',f=>run(rpc('register',{...profileArgs(f),p_age_attested:true,p_dob:text(f,'dob'),p_assent:f.has('assent'),p_assent_version:d.settings.participant_assent_version,p_terms_version:d.settings.terms_version}),'Your registration is complete.'),
+ ...profileFields(d.profile),field('Date of birth',h('input',{type:'date',name:'dob',required:true,value:d.date_of_birth,readonly:true})),
+ h('label',{class:'check'},h('input',{type:'checkbox',name:'assent',required:true}),'I have read and agree to the participant assent statement.'),
+ h('label',{class:'check'},h('input',{type:'checkbox',required:true}),'I agree to the event terms, code of conduct and privacy notice.')));
 }
-
-const signOutRow = () => h('div', { class: 'row' }, button('Sign out', async () => { await signOut(); signedOut(); return 'Signed out.'; }, true));
-
-function render(d: any) {
-  const leave = signOutRow();
-  if (!d.profile || d.profile.status === 'withdrawn') {
-    root.replaceChildren(d.registration_open ? registration(d)
-      : panel('Registration', h('p', {}, `Signed in as ${d.email}. ${CLOSED} Questions: `, support(), '.')), leave);
-    return;
-  }
-  if (d.profile.status === 'disqualified') {
-    root.replaceChildren(panel('Registration status', h('p', {}, 'Your registration is disqualified. Contact ', support(), '.')), leave);
-    return;
-  }
-  const s = d.settings;
-  root.replaceChildren(
-    panel('Registration status', h('p', {}, `Registered as ${d.profile.display_name} (${d.email}).`)),
-    panel('Teams and projects', h('p', {}, 'Team tools and project submission are not open yet.')),
-    panel('Programme and deadlines',
-      !timesConfirmed() && h('p', {}, 'Times of day are provisional until the organiser confirms them.'),
-      h('ul', {},
-      h('li', {}, `Event opens: ${harare(s.event_opens_at)}`),
-      h('li', {}, `Submissions close: ${harare(s.submissions_close_at)}`),
-      h('li', {}, `Results: ${harare(s.results_at)}`))),
-    panel('Profile', form('Save profile', (f) => run(rpc('update_profile', profileArgs(f)), 'Profile saved.'), ...profileFields(d.profile))),
-    panel('Help and withdrawal', h('p', {}, 'Support: ', support(), '. ', h('a', { href: 'faq.html' }, 'Read the FAQ')),
-      h('div', { class: 'row' }, button('Withdraw my registration', async () => {
-        if (!confirm('Withdraw from the event?')) return;
-        return run(rpc('withdraw_registration'), 'Your registration is withdrawn.');
-      }, true))),
-    leave);
+const signOutRow=()=>h('div',{class:'row'},button('Sign out',async()=>{await signOut();signedOut();return 'Signed out.';},true));
+function render(d:any){
+ const leave=signOutRow();
+ if(!d.profile||d.profile.status==='withdrawn'){
+  if(d.guardian_consent_status==='guardian_consent_verified'&&d.eligibility?.age_band==='minor'){root.replaceChildren(minorRegistration(d),leave);return;}
+  root.replaceChildren(d.registration_open?eligibilityStart(d):panel('Registration',h('p',{},`Signed in as ${d.email}. ${CLOSED} Questions: `,support())),leave);return;
+ }
+ if(d.profile.status==='disqualified'){root.replaceChildren(panel('Registration status',h('p',{},'Your registration is disqualified. Contact ',support(),'.')),leave);return;}
+ const s=d.settings;
+ root.replaceChildren(panel('Registration status',h('p',{},`Registered as ${d.profile.display_name} (${d.email}).`)),
+ panel('Teams and projects',h('p',{},'Team tools and project submission are not open yet.')),
+ panel('Programme and deadlines',!timesConfirmed()&&h('p',{},'Times of day are provisional until the organiser confirms them.'),
+ h('ul',{},h('li',{},`Event opens: ${harare(s.event_opens_at)}`),h('li',{},`Submissions close: ${harare(s.submissions_close_at)}`),h('li',{},`Results: ${harare(s.results_at)}`))),
+ panel('Profile',form('Save profile',f=>run(rpc('update_profile',profileArgs(f)),'Profile saved.'),...profileFields(d.profile))),
+ panel('Help and withdrawal',h('p',{},'Support: ',support(),'. ',h('a',{href:'faq.html'},'Read the FAQ')),
+ button('Withdraw my registration',async()=>{if(!confirm('Withdraw from the event?'))return;return run(rpc('withdraw_registration'),'Your registration is withdrawn.');},true)),leave);
 }
-
-async function refresh() {
-  render(await rpc('get_my_dashboard'));
+async function refresh(){render(await rpc('get_my_dashboard'));}
+async function start(){
+ if(!configured()){root.replaceChildren(panel('Registration is not open yet',h('p',{},'The sign-in service has not been connected. Email ',support(),'.')));return;}
+ say('Loading…');await act(null,async()=>{
+  try{await finishSignIn();}catch(e){signedOut();throw e;}
+  if(!(await session())){signedOut();const [s]=await select('event_settings?select=registration_open,registration_opens_at,registration_closes_at');open=s.registration_open&&Date.now()>=Date.parse(s.registration_opens_at)&&Date.now()<=Date.parse(s.registration_closes_at);signedOut();say('');return;}
+  try{tracks=(await select<{slug:string;name:string}>('tracks?select=slug,name&order=id')).map(t=>[t.slug,t.name]);await refresh();}
+  catch(e){root.replaceChildren(panel('Your dashboard could not be loaded',button('Try again',async()=>{await start();})),signOutRow());throw e;}say('');
+ });
 }
-
-async function start() {
-  if (!configured()) {
-    root.replaceChildren(panel('Registration is not open yet',
-      h('p', {}, 'The sign-in service has not been connected. Email ', support(), ' with any questions.')));
-    return;
-  }
-  say('Loading…');
-  await act(null, async () => {
-    try { await finishSignIn(); } catch (e) { signedOut(); throw e; }
-    if (!(await session())) {
-      signedOut();
-      const [s] = await select('event_settings?select=registration_open,registration_opens_at,registration_closes_at');
-      open = s.registration_open && Date.now() >= Date.parse(s.registration_opens_at) && Date.now() <= Date.parse(s.registration_closes_at);
-      signedOut();
-      say('');
-      return;
-    }
-    try {
-      tracks = (await select<{ slug: string; name: string }>('tracks?select=slug,name&order=id')).map((t) => [t.slug, t.name]);
-      await refresh();
-    } catch (e) {
-      // Never leave a signed-in person with no way out.
-      root.replaceChildren(panel('Your dashboard could not be loaded',
-        h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => location.reload() }, 'Try again'))), signOutRow());
-      throw e;
-    }
-    say('');
-  });
-}
-
 void start();
