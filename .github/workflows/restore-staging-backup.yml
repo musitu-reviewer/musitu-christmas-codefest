@@ -174,8 +174,8 @@ jobs:
             permissive || '|' || roles::text || '|' || cmd || '|' ||
             -- pg_get_expr may omit the auth schema when it is on search_path.
             -- Canonicalize this display-only qualification difference.
-            regexp_replace(coalesce(qual, ''), 'auth\\.uid\\(\\)', 'uid()', 'g') || '|' ||
-            regexp_replace(coalesce(with_check, ''), 'auth\\.uid\\(\\)', 'uid()', 'g')
+            regexp_replace(coalesce(qual, ''), 'auth\.uid\(\)', 'uid()', 'g') || '|' ||
+            regexp_replace(coalesce(with_check, ''), 'auth\.uid\(\)', 'uid()', 'g')
           FROM pg_policies WHERE schemaname = 'public'
           ORDER BY schemaname, tablename, policyname;
           SELECT 'DATA|' || table_name || '|' || row_count::text || '|' || content_md5
