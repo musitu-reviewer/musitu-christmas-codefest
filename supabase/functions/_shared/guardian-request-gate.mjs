@@ -1,5 +1,9 @@
 const STAGING_PROJECT_REF = 'xsafidbgrjkkxwzddysc';
 
+export function stagingRequestGateEnabled({ projectRef, stagingTestEnabled }) {
+  return projectRef === STAGING_PROJECT_REF && stagingTestEnabled === 'true';
+}
+
 export function guardianRequestGate({
   projectRef,
   registrationOpen,
@@ -7,7 +11,6 @@ export function guardianRequestGate({
   stagingTestEnabled,
 }) {
   if (registrationOpen === true) return true;
-  return projectRef === STAGING_PROJECT_REF
-    && guardianRequestsOpen === true
-    && stagingTestEnabled === 'true';
+  return stagingRequestGateEnabled({ projectRef, stagingTestEnabled })
+    && guardianRequestsOpen === true;
 }
