@@ -23,12 +23,14 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.CODEFEST_STAGING_DATABASE_URL }}
           AGE_RECIPIENT: ${{ vars.CODEFEST_BACKUP_AGE_RECIPIENT }}
+          AGE_IDENTITY: ${{ secrets.CODEFEST_BACKUP_AGE_IDENTITY }}
         run: |
           set -euo pipefail
-          if [[ -z "$DATABASE_URL" || -z "$AGE_RECIPIENT" ]]; then
+          if [[ -z "$DATABASE_URL" || -z "$AGE_RECIPIENT" || -z "$AGE_IDENTITY" ]]; then
             missing=()
             [[ -n "$DATABASE_URL" ]] || missing+=("CODEFEST_STAGING_DATABASE_URL (Actions secret)")
             [[ -n "$AGE_RECIPIENT" ]] || missing+=("CODEFEST_BACKUP_AGE_RECIPIENT (Actions variable)")
+            [[ -n "$AGE_IDENTITY" ]] || missing+=("CODEFEST_BACKUP_AGE_IDENTITY (Actions secret)")
             printf 'Backup not started. Configure: %s\n' "${missing[*]}"
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
@@ -74,6 +76,10 @@ jobs:
             echo "Invalid age public recipient format." >&2
             exit 1
           fi
+          if [[ "$AGE_IDENTITY" != AGE-SECRET-KEY-1* ]]; then
+            echo "Invalid age identity format." >&2
+            exit 1
+          fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Install age encryption tool
@@ -88,9 +94,15 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.CODEFEST_STAGING_DATABASE_URL }}
           AGE_RECIPIENT: ${{ vars.CODEFEST_BACKUP_AGE_RECIPIENT }}
+          AGE_IDENTITY: ${{ secrets.CODEFEST_BACKUP_AGE_IDENTITY }}
         run: |
           set -euo pipefail
           umask 077
+          identity_file="$RUNNER_TEMP/codefest-age-identity.txt"
+          roundtrip_file="$RUNNER_TEMP/codefest-staging-roundtrip.dump"
+          trap 'rm -f "$identity_file" "$roundtrip_file" backup-output/staging.dump' EXIT
+          printf '%s\n' "$AGE_IDENTITY" > "$identity_file"
+          chmod 600 "$identity_file"
           mkdir -p backup-output
           chmod 700 backup-output
           docker run --rm --network host \
@@ -105,6 +117,12 @@ jobs:
           age --encrypt --recipient "$AGE_RECIPIENT" \
             --output backup-output/codefest-staging.dump.age backup-output/staging.dump
           test -s backup-output/codefest-staging.dump.age
+          # Verify the private identity matches the recipient and the encrypted
+          # archive is recoverable byte-for-byte before uploading it.
+          age --decrypt --identity "$identity_file" \
+            --output "$roundtrip_file" backup-output/codefest-staging.dump.age
+          cmp --silent backup-output/staging.dump "$roundtrip_file"
+          echo "Age encryption/decryption round-trip verified."
           {
             echo "created_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "source_project=xsafidbgrjkkxwzddysc"
@@ -113,7 +131,7 @@ jobs:
             echo "encrypted_archive_sha256=$(sha256sum backup-output/codefest-staging.dump.age | cut -d' ' -f1)"
             echo "encrypted_archive_bytes=$(stat -c%s backup-output/codefest-staging.dump.age)"
           } > backup-output/manifest.txt
-          rm -f backup-output/staging.dump backup-output/archive-contents.txt
+          rm -f backup-output/staging.dump backup-output/archive-contents.txt "$identity_file" "$roundtrip_file"
           test ! -e backup-output/staging.dump
           test ! -e backup-output/archive-contents.txt
 
