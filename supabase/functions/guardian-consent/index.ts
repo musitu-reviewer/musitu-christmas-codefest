@@ -47,7 +47,7 @@ Deno.serve(async(req:Request)=>{
     p_relationship:body.relationship,p_authority_confirmed:body.authority_confirmed===true,
     p_participation_consent:body.participation_consent===true,p_privacy_notice_acknowledged:body.privacy_notice_acknowledged===true,
     p_consent_version:body.consent_version,p_privacy_version:body.privacy_version,
-    p_photo:body.photo===true,p_video:body.video===true,p_marketing:body.marketing===true,
+    p_photo:false,p_video:false,p_marketing:false,
     p_token:raw,p_rate_limit_key:key
    });
    if(error)throw error;
