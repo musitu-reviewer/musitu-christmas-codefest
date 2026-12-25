@@ -39,8 +39,8 @@ export function newUser({ verified = true, email } = {}) {
 }
 
 const TERMS = 'draft-2026-12-24';
-export const registerSql = (name = 'Test Builder') =>
-  `select public.register(${q(name)}, 'Zimbabwe', 'undecided', 'agentic-ai', false, ${q(TERMS)})`;
+export const registerSql = (name = 'Test Builder', ageAttested = true) =>
+  `select public.register(${q(name)}, 'Zimbabwe', 'undecided', 'agentic-ai', false, ${ageAttested}, ${q(TERMS)})`;
 
 export function participant(name) {
   const u = newUser();
