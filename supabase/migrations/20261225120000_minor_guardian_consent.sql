@@ -514,3 +514,23 @@ grant execute on function
  public.guardian_publicity_start(uuid,text,text,text),
  public.guardian_confirm_publicity(text,boolean,boolean,boolean)
  to service_role;
+
+
+-- Reviewer queue is server-only. Reviewer identity is derived from verified app_metadata by the Edge Function.
+create or replace function private.guardian_review_queue()
+returns jsonb language sql security definer set search_path='' as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id',g.id,'participant_email',g.participant_email,'guardian_name',g.guardian_name,
+    'guardian_email',g.guardian_email,'relationship',g.relationship,
+    'guardian_contact_verified_at',g.guardian_contact_verified_at,'created_at',g.created_at
+  ) order by g.created_at),'[]'::jsonb)
+  from private.guardian_consents g where g.status='guardian_verification_required'
+$$;
+create or replace function public.guardian_review_queue()
+returns jsonb language sql security definer set search_path='' as $$
+  select private.guardian_review_queue();
+$$;
+revoke execute on function private.guardian_review_queue() from public,anon,authenticated,service_role;
+grant execute on function private.guardian_review_queue() to postgres;
+revoke execute on function public.guardian_review_queue() from public,anon,authenticated,service_role;
+grant execute on function public.guardian_review_queue() to service_role;
