@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guardianRequestGate } from '../../supabase/functions/_shared/guardian-request-gate.mjs';
+import { guardianRequestGate, stagingRequestGateEnabled } from '../../supabase/functions/_shared/guardian-request-gate.mjs';
 
 const staging='xsafidbgrjkkxwzddysc';
 
@@ -21,4 +21,10 @@ test('closed registration is denied on any other project',()=>{
 });
 test('malformed or unrecognized project references are denied',()=>{
  for(const projectRef of [undefined,'','https://supabase.com','xsafidbgrjkkxwzddysc.evil.example']) assert.equal(guardianRequestGate({projectRef,registrationOpen:false,guardianRequestsOpen:true,stagingTestEnabled:'true'}),false);
+});
+
+test('the staging-only event setting is queried only on the exact staging project with its secret',()=>{
+ assert.equal(stagingRequestGateEnabled({projectRef:staging,stagingTestEnabled:'true'}),true);
+ assert.equal(stagingRequestGateEnabled({projectRef:'aljommjuvlpohowpmuuh',stagingTestEnabled:'true'}),false);
+ assert.equal(stagingRequestGateEnabled({projectRef:staging,stagingTestEnabled:'false'}),false);
 });
