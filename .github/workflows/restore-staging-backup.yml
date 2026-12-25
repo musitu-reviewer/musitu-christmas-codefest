@@ -56,7 +56,7 @@ jobs:
           set -euo pipefail
           umask 077
           identity_file="$RUNNER_TEMP/codefest-age-identity.txt"
-          trap 'rm -f "$identity_file" restore-input/staging.dump' EXIT
+          trap 'rm -f "$identity_file"' EXIT
           printf '%s\n' "$AGE_IDENTITY" > "$identity_file"
           chmod 600 "$identity_file"
           test -s restore-input/codefest-staging.dump.age
