@@ -115,11 +115,11 @@ Set it to `false` immediately to close registration again. The current registrat
 
 ## 8. GitHub-managed encrypted staging backups
 
-The repository includes `.github/workflows/backup-staging-db.yml`. It can be run manually from Actions and is scheduled nightly at 02:30 UTC. It creates a PostgreSQL 17 custom-format dump of the staging database, validates that PostgreSQL can read the archive directory, encrypts the dump with age, and uploads only the encrypted archive plus a non-sensitive manifest as a 30-day GitHub Actions artifact. The plaintext dump is deleted before upload. This workflow never targets the production-candidate project.
+The repository includes `.github/workflows/backup-staging-db.yml`. It can be run manually from Actions and is scheduled nightly at 02:30 UTC. It creates a PostgreSQL 17 custom-format dump of the staging database, validates that PostgreSQL can read the archive directory, encrypts the dump with age, and uploads only the encrypted archive plus a non-sensitive manifest as a 30-day GitHub Actions artifact. The plaintext dump is deleted before upload. Before connecting, the workflow validates the PostgreSQL URI scheme, TLS requirement, and exact Codefest staging project identity. It accepts either the direct staging endpoint (`db.xsafidbgrjkkxwzddysc.supabase.co`, database user `postgres`) or a Supabase pooler endpoint with the project-qualified username (`postgres.xsafidbgrjkkxwzddysc`). Any other endpoint is rejected. This workflow does not target the production-candidate project.
 
 One-time GitHub configuration (Settings → Secrets and variables → Actions):
 
-1. Add repository secret `CODEFEST_STAGING_DATABASE_URL` containing the staging project's direct PostgreSQL connection URI. Use the staging database connection details from Supabase; do not use the publishable key or service-role API key.
+1. Add repository secret `CODEFEST_STAGING_DATABASE_URL` containing the staging project's PostgreSQL connection URI. Use the direct endpoint or pooler endpoint and ensure `sslmode=require` (or stronger) is present. The workflow validates the project identity before connecting. Do not use the publishable key or service-role API key.
 2. Generate an age key pair in a trusted local terminal with `age-keygen`. Keep the generated private identity offline in a secure password manager or encrypted vault. Add the corresponding public recipient (the `age1...` value) as repository Actions variable `CODEFEST_BACKUP_AGE_RECIPIENT`.
 3. Do not put the private age identity, database password or connection URI in the repository, workflow logs, issue comments or chat.
 
