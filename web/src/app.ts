@@ -31,7 +31,7 @@ function eligibilityStart(d:any){
  h('p',{},'Enter your date of birth. Adults aged 18 or older register independently. Participants aged 13–17 need verified parent/legal-guardian consent and their own assent. Children under 13 cannot register.'),
  form('Continue',async f=>{
   const date=text(f,'dob');if(!date)throw new Error('Enter your date of birth.');
-  const age=new Date().getUTCFullYear()-new Date(date+'T00:00:00Z').getUTCFullYear();
+  const today=new Date().toISOString().slice(0,10);const birth=new Date(date+'T00:00:00Z');const age=new Date(today+'T00:00:00Z').getUTCFullYear()-birth.getUTCFullYear()-((today.slice(5)<date.slice(5))?1:0);
   if(!Number.isFinite(Date.parse(date))||date>new Date().toISOString().slice(0,10))throw new Error('Enter a valid date of birth.');
   if(age<13)return 'This event cannot accept registrations from anyone under 13. Contact the organisers if you need help.';
   if(age<18){minorRequest(d,date);return 'Complete the guardian consent request below.';}
