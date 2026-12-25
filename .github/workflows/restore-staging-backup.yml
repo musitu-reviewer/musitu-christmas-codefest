@@ -162,7 +162,7 @@ jobs:
             -- PostgreSQL synthesizes NOT NULL check names from relation OIDs.
             -- Those names necessarily change after restore; nullability is
             -- already covered by the column fingerprint above.
-            AND constraint_name !~ '^2200_[0-9]+_[0-9]+_not_null
+            AND left(constraint_name, 5) <> '2200_'
           SELECT 'RLS|' || md5(coalesce(string_agg(
             c.relname || ':' || c.relrowsecurity::text || ':' || c.relforcerowsecurity::text,
             E'\\n' ORDER BY c.relname
