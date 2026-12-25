@@ -62,3 +62,10 @@ test('guardian requests can be opened independently while participant registrati
   sql('update public.event_settings set guardian_consent_requests_open=false where id=true');
  }
 });
+
+
+test('review queue is not callable by anon or authenticated and is available to the service role',()=>{
+ assert.equal(sql(`select has_function_privilege('anon','public.guardian_review_queue()','EXECUTE')`),'f');
+ assert.equal(sql(`select has_function_privilege('authenticated','public.guardian_review_queue()','EXECUTE')`),'f');
+ assert.equal(sql(`select has_function_privilege('service_role','public.guardian_review_queue()','EXECUTE')`),'t');
+});
