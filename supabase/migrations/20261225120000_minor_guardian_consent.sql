@@ -224,6 +224,8 @@ begin
   select * into c from private.guardian_consents where id=p_consent_id for update;
   if not found or c.status<>'guardian_verification_required' or c.guardian_contact_verified_at is null
     then perform private.fail('guardian_verification_required'); end if;
+  if exists(select 1 from auth.users where id=p_reviewer_id and lower(email::text)=c.guardian_email)
+    then perform private.fail('reviewer_conflict_of_interest'); end if;
   if p_decision='verified' then
     update private.guardian_consents set status='guardian_consent_verified',verified_at=now(),
       reviewed_by=p_reviewer_id,verification_method=p_method,review_notes=btrim(p_notes),updated_at=now()
