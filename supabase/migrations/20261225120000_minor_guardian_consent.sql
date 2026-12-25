@@ -193,7 +193,7 @@ begin
 end $$;
 
 create or replace function private.guardian_confirm_contact(p_token text,p_authority_confirmed boolean,p_participation_consent boolean,p_privacy_notice_acknowledged boolean,p_photo boolean,p_video boolean,p_marketing boolean)
-returns jsonb language plpgsql security definer set search_path='' as $
+returns jsonb language plpgsql security definer set search_path='' as $function$
 declare tok private.guardian_consent_tokens; c private.guardian_consents;
 begin
   if p_token is null or char_length(p_token)<48 then perform private.fail('invalid_verification_token'); end if;
@@ -213,7 +213,7 @@ begin
    values(c.id,'contact_verified','guardian',jsonb_build_object('status',c.status,'email_ownership_verified',true,
      'authority_confirmed',true,'participation_consent_given',true,'privacy_notice_acknowledged',true));
   return jsonb_build_object('request_id',c.id,'status',c.status,'next_step','independent_human_guardianship_review');
-end $$;
+end $function$;
 
 create or replace function private.guardian_consent_review(
   p_consent_id uuid,p_decision text,p_method text,p_notes text,p_reviewer_id uuid
