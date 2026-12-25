@@ -11,7 +11,7 @@ before(() => window('building'));
 
 const TERMS = 'draft-2026-12-24';
 const registerAs = (id, name, preference = 'solo') =>
-  as(id, `select public.register(${q(name)}, '', ${q(preference)}, '', false, ${q(TERMS)})`);
+  as(id, `select public.register(${q(name)}, '', ${q(preference)}, '', false, true, ${q(TERMS)})`);
 const update = (id, { name = 'Ada', country = '', preference = 'solo', track = '' } = {}) =>
   as(id, `select public.update_profile(${q(name)}, ${q(country)}, ${q(preference)}, ${q(track)}, false)`);
 const field = (id, column) => sql(`select ${column} from public.profiles where user_id = ${q(id)}`);
@@ -80,8 +80,16 @@ test('registration needs sign-in, a verified email and the current terms', () =>
   fails(() => as(unverified.id, registerSql()), 'email_not_verified');
   fails(() => as(unverified.id, 'select public.get_my_dashboard()'), 'email_not_verified');
   const u = newUser();
-  fails(() => as(u.id, `select public.register('Ada', '', 'solo', '', false, 'old')`), 'terms_outdated');
-  fails(() => as(u.id, `select public.register('Ada', '', 'solo', '', false, null)`), 'terms_outdated');
+  fails(() => as(u.id, `select public.register('Ada', '', 'solo', '', false, true, 'old')`), 'terms_outdated');
+  fails(() => as(u.id, `select public.register('Ada', '', 'solo', '', false, true, null)`), 'terms_outdated');
+});
+
+
+test('registration requires an affirmative age attestation and records its timestamp', () => {
+  const u = newUser();
+  fails(() => as(u.id, `select public.register('Ada', '', 'solo', '', false, false, ${q(TERMS)})`), 'age_attestation_required');
+  as(u.id, `select public.register('Ada', '', 'solo', '', false, true, ${q(TERMS)})`);
+  assert.match(field(u.id, 'age_attested_at'), /^\\d{4}-\\d{2}-\\d{2}/);
 });
 
 test('a second registration is refused and changes nothing', () => {
@@ -135,7 +143,7 @@ test('invalid choices are refused', () => {
 
 test('Kiro interest is optional and defaults to false', () => {
   const u = newUser();
-  as(u.id, `select public.register('Ada', null, 'solo', null, null, ${q(TERMS)})`);
+  as(u.id, `select public.register('Ada', null, 'solo', null, null, true, ${q(TERMS)})`);
   assert.equal(field(u.id, 'kiro_interest'), 'f');
 });
 
