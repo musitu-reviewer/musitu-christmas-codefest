@@ -23,6 +23,7 @@
 | Staging backup | Encrypted archive, checksum and isolated restore rehearsal | Previously verified; refresh before any future schema change |
 | RLS testing | anon, participant A/B, service_role and privileged admin test | Local automated DB tests now include 24 guardian scenarios; hosted direct RLS tests pending |
 | UI/accessibility | Android, keyboard, screen reader, zoom, mobile and OAuth regression | Earlier physical-device acceptance reported passed; regression after guardian changes and screen-reader/zoom retest outstanding |
+| Auth hardening | Supabase leaked-password protection enabled | Current security advisor reports this disabled; enable before release |
 | Registration remains closed | DB value and app behaviour confirm false | Must remain false throughout |
 
 ## Current implementation and acceptance status (25 December 2026)
