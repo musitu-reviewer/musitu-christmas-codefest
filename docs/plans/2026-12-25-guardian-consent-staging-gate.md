@@ -196,18 +196,16 @@ git commit -m "feat: expose staging guardian request route"
 
 ## Staging verification handoff
 
-After all three tasks are reviewed and their automated checks pass, perform a separate staging-only deployment and verification sequence:
-
-1. Confirm the active Git branch and staging project reference before any deployment or migration.
-2. Apply only the new migration to project `xsafidbgrjkkxwzddysc`.
-3. Deploy only the updated `guardian-consent` function to that project.
-4. Add `GUARDIAN_CONSENT_STAGING_TEST_ENABLED=true` only to the staging Edge Function secrets; do not retrieve or display existing secret values.
-5. Confirm `registration_open=false` and the new guardian-request setting is false before beginning.
-6. Enable `guardian_consent_requests_open=true` on staging only.
-7. Use synthetic participant and guardian accounts to verify request creation, Resend delivery, guardian affirmative consent, reviewer conflict checks and independent review, participant assent gating, withdrawal and token replay/expiry protection.
-8. Confirm an adult cannot register and a minor cannot register before every required approval, even while the guardian-request switch is enabled.
-9. Disable `guardian_consent_requests_open` and remove the staging test secret after testing. Confirm normal registration remains closed.
-10. Capture deployment IDs, migration status, test outputs, delivery evidence and final disabled settings. If email or browser testing cannot be completed, record it as an outstanding acceptance item.
+- [x] Confirm active branch `feat/minor-guardian-safeguarding-20261225` and staging project `xsafidbgrjkkxwzddysc`.
+- [x] Apply only migration `guardian_consent_staging_gate` to staging (ledger version `20261225183519`).
+- [x] Deploy only `guardian-consent` to staging (version 2; `verify_jwt=false`).
+- [ ] Add `GUARDIAN_CONSENT_STAGING_TEST_ENABLED=true` to staging Edge Function secrets. This requires the Supabase Dashboard Secrets UI; the connected management API does not expose secret mutation.
+- [x] Confirm `registration_open=false` and `guardian_consent_requests_open=false`.
+- [ ] After the secret is configured, enable `guardian_consent_requests_open=true` on staging only.
+- [ ] Use synthetic accounts to verify request creation, Resend delivery, guardian affirmative consent, reviewer conflict checks and independent review, participant assent gating, withdrawal, and token replay/expiry protection.
+- [x] Automated DB/browser tests confirm adult registration remains blocked, minors cannot register without every prerequisite, and under-13 users remain excluded while the guardian-request switch is enabled.
+- [ ] After live acceptance, disable the guardian-request switch, remove the staging test secret, and reconfirm normal registration remains closed.
+- [x] Record CI, migration ledger, deployment version and bundle hash. Live email/delivery evidence remains outstanding until the secret is configured.
 
 ## Execution record — 2026-12-25
 
