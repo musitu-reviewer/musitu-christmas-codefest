@@ -70,7 +70,8 @@ Deno.serve(async(req:Request)=>{
    if(queueError)throw queueError;
    const item=(items??[]).find((x:any)=>x.id===body.consent_id);
    if(!item)return reply(404,{error:"guardian_verification_required"});
-   if(item.participant_email.toLowerCase()===(user.email??"").toLowerCase())return reply(403,{error:"reviewer_conflict_of_interest"});
+   const reviewerEmail=(user.email??"").toLowerCase();
+   if(item.participant_email.toLowerCase()===reviewerEmail||item.guardian_email.toLowerCase()===reviewerEmail)return reply(403,{error:"reviewer_conflict_of_interest"});
    const {error}=await admin.rpc("guardian_consent_review",{p_consent_id:body.consent_id,p_decision:body.decision,p_method:body.method,p_notes:body.notes,p_reviewer_id:user.id});
    if(error)throw error;
    return reply(200,{status:body.decision==="verified"?"guardian_consent_verified":"guardian_consent_rejected"});
