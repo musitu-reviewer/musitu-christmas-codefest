@@ -181,8 +181,7 @@ begin
     guardian_phone,relationship,guardian_authority_confirmed,participation_consent_given,privacy_notice_acknowledged,
     consent_document_version,privacy_notice_version,publicity_photo,publicity_video,publicity_marketing)
   values(pe,p_participant_date_of_birth,btrim(p_guardian_name),ge,nullif(btrim(coalesce(p_guardian_phone,'')),''),
-    p_relationship,true,true,true,p_consent_version,p_privacy_version,coalesce(p_photo,false),
-    coalesce(p_video,false),coalesce(p_marketing,false))
+    p_relationship,false,false,false,p_consent_version,p_privacy_version,false,false,false)
   returning id into request_id;
   insert into private.guardian_consent_tokens(token_hash,consent_id,purpose,expires_at)
   values(encode(extensions.digest(p_token,'sha256'),'hex'),request_id,'contact',expiry);
