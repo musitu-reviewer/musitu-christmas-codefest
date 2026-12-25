@@ -55,7 +55,7 @@ begin
   insert into private.guardian_consent_tokens(token_hash,consent_id,purpose,expires_at)
   values(encode(extensions.digest(p_token,'sha256'),'hex'),request_id,'contact',expiry);
   insert into private.guardian_consent_events(consent_id,event_type,actor_type,metadata)
-  values(request_id,'consent_submitted','participant',jsonb_build_object('consent_version',p_consent_version,
+  values(request_id,'consent_submitted','guardian',jsonb_build_object('consent_version',p_consent_version,
     'privacy_notice_version',p_privacy_version,'status','guardian_consent_pending'));
   return jsonb_build_object('request_id',request_id,'expires_at',expiry,'status','guardian_consent_pending');
 end $$;
