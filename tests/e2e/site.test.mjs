@@ -315,7 +315,6 @@ test('guardian request staging switch exposes only the minor request route while
     await adult.context().close();
 
     const under13 = await signIn('Google', 390, '2015-01-01');
-    await under13.getByRole('button', { name: 'Continue' }).click();
     await status(under13, 'under 13');
     assert.equal(await under13.getByRole('heading', { name: 'Parent or legal guardian consent' }).count(), 0);
     await under13.context().close();
