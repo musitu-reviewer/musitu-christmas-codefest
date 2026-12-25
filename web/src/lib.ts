@@ -14,6 +14,7 @@ export const MESSAGES: Record<string, string> = {
   guardian_request_not_pending: 'This request is no longer awaiting contact verification.',
   invalid_guardian_review: 'The review decision or supporting notes are incomplete.',
   reviewer_not_found: 'The assigned reviewer account could not be verified.',
+  reviewer_conflict_of_interest: 'A reviewer cannot review a consent request for their own child.',
   guardian_verification_required: 'Independent guardian verification is still required.',
   guardian_request_not_found: 'The guardian request could not be found.',
   guardian_consent_not_withdrawable: 'This consent can no longer be withdrawn through this link.',
