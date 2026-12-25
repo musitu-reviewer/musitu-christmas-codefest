@@ -68,6 +68,9 @@ test('review queue is not callable by anon or authenticated and is available to 
  assert.equal(sql(`select has_function_privilege('anon','public.guardian_review_queue()','EXECUTE')`),'f');
  assert.equal(sql(`select has_function_privilege('authenticated','public.guardian_review_queue()','EXECUTE')`),'f');
  assert.equal(sql(`select has_function_privilege('service_role','public.guardian_review_queue()','EXECUTE')`),'t');
+ assert.equal(sql(`select has_function_privilege('anon','public.guardian_consent_delivery_failed(uuid)','EXECUTE')`),'f');
+ assert.equal(sql(`select has_function_privilege('authenticated','public.guardian_consent_delivery_failed(uuid)','EXECUTE')`),'f');
+ assert.equal(sql(`select has_function_privilege('service_role','public.guardian_consent_delivery_failed(uuid)','EXECUTE')`),'t');
 });
 
 
@@ -84,11 +87,11 @@ test('expired unverified guardian requests are retired and can be resubmitted',(
 
 test('failed guardian email delivery invalidates tokens and allows a fresh request',()=>{
  const email='minor-delivery-failed@example.test';
- const first=start({email,t:token('k')});
+ const first=start({email,t:token('M')});
  sql(`select public.guardian_consent_delivery_failed(${q(first.request_id)}::uuid)`);
  assert.equal(sql(`select status from private.guardian_consents where id=${q(first.request_id)}`),'guardian_consent_delivery_failed');
  assert.equal(sql(`select count(*) from private.guardian_consent_events where consent_id=${q(first.request_id)} and event_type='email_delivery_failed'`),'1');
  assert.equal(sql(`select count(*) from private.guardian_consent_tokens where consent_id=${q(first.request_id)} and consumed_at is null`),'0');
- const second=start({email,t:token('l')});
+ const second=start({email,t:token('N')});
  assert.notEqual(second.request_id,first.request_id);
 });
