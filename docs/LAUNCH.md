@@ -1,65 +1,74 @@
 # Launch runbook: registration release
 
-Event: 2–12 January 2027 · Africa/Harare (UTC+2). The organiser-approved milestone times, 18+ eligibility, international participation rule, team limit and retention deadline are recorded in `docs/DECISIONS.md`.
+Event: 2–12 January 2027 · Africa/Harare (UTC+2). Organiser-approved milestone times, 18+ eligibility, international participation where lawful, team limit and retention deadline are recorded in `docs/DECISIONS.md`.
 
 ## Current verified state — 25 December 2026
 
-- Supabase project `musitu-christmas-codefest` exists and is healthy in London (`eu-west-2`): `aljommjuvlpohowpmuuh`.
-- Migrations `0001_registration` and `0002_rls_index_tuning` are applied to that project. The profiles table is empty and `registration_open = false`.
-- The age-attestation migration `20261225090000_age_attestation.sql` is in PR #18; it is not yet applied to the hosted project.
-- Google and GitHub OAuth provider credentials/settings are not configured or tested.
-- No staging branch, website host, Pages project or custom domain attachment has been created. A gated Cloudflare Pages preview workflow is in PR #18; it skips deployment until its four repository secrets are configured.
-- The privacy policy, terms and code of conduct remain drafts. No qualified legal approval has been obtained.
-- Keep registration closed. Do not apply the age migration to the live project or open registration until the staging, legal and release gates below are met.
+- Staging Supabase project `musitu-christmas-codefest-staging` is healthy in London (`eu-west-2`): `xsafidbgrjkkxwzddysc`.
+- All four migrations are applied to staging: `0001_registration.sql`, `0002_rls_index_tuning.sql`, `20261225090000_age_attestation.sql`, and `20261225100000_private_rpc_wrappers.sql`.
+- Staging verification: eight tracks seeded; age-attestation column present; public RPC wrappers are `SECURITY INVOKER`; privileged implementations are in the private schema; no participant records or public profiles exist; `registration_open = false`.
+- Supabase security review returned no security lints. One informational unused-index finding remains (`profiles_track_id_idx`); there are no warning/critical issues recorded.
+- Cloudflare Pages project `musitu-christmas-codefest` has been created. Staging deployment run #5 succeeded on commit `1646ceba5dc9d76b7bd5fcc5f3e4a2329734b14412768daafdb66d942a93fa35`. Build, upload and deploy all passed.
+- Staging URL: https://staging.musitu-christmas-codefest.pages.dev
+- Deployment-specific URL: https://725a5a4f.musitu-christmas-codefest.pages.dev
+- The deployment workflow configures SHA-256 Git object format before checkout and deploys the `staging` Pages branch only. The Pages production branch is `main`; no production deployment was performed.
+- Staging OAuth provider credentials and URL configuration are not yet configured or tested.
+- The previous Supabase project `musitu-christmas-codefest` (`aljommjuvlpohowpmuuh`) remains untouched as the production candidate. It has only the first two migrations applied; do not treat it as staging or migrate it without a separate production approval and backup.
+- Google/GitHub OAuth, physical-device acceptance, backup/restore rehearsal, rollback rehearsal and custom-domain attachment remain incomplete.
+- The privacy policy, terms and code of conduct remain drafts. Qualified Zimbabwean legal approval has not been obtained.
+- Registration remains closed in staging and production. Do not open it or deploy production until all release gates are satisfied.
 
 ## 0. Decisions and approvals
 
 - Event schedule, minimum age (18), international participation where lawful, maximum team size (4) and ordinary-record retention deadline (12 July 2027) are organiser-approved; see `docs/DECISIONS.md`.
 - Qualified Zimbabwean legal review is still required for the privacy notice, terms, code of conduct, controller licensing/DPO obligations and international transfers. See `docs/LEGAL_REVIEW_BRIEF.md`.
-- Hosting and custom-domain attachment must be confirmed before production deployment. The intended domain is `codefest.mftintelligence.com`; it is not connected yet.
+- Intended production domain: `codefest.mftintelligence.com`; it is not attached yet.
 
 ## 1. Database and staging (Supabase)
 
-The existing London project is the production candidate; do not create a duplicate production project.
+Staging is the separate project `xsafidbgrjkkxwzddysc` in the newly connected Supabase account. Use that account for Codefest staging work. Do not modify the earlier production-candidate project during staging tests.
 
-1. Create a temporary development branch for staging only after the organiser approves the quoted compute cost of US$0.01344/hour. Supabase branches start without copying production participant data. Delete the branch after acceptance to stop hourly charges.
-2. Apply all committed migrations to staging, including `20261225090000_age_attestation.sql` after PR #18 is merged.
-3. Verify the schema, RLS policies, RPC grants, registration-closed state and age-attestation column on staging.
-4. Keep tests in `tests/` against disposable PostgreSQL only; never run test fixtures against the hosted production project.
-5. After staging acceptance and production approval, apply the committed migrations to the existing production candidate project. Take a backup first.
+Staging callback URL for both OAuth providers:
+
+```
+https://xsafidbgrjkkxwzddysc.supabase.co/auth/v1/callback
+```
+
+- Verify schema, RLS policies, RPC grants, registration-closed state and age-attestation column on staging.
+- Keep automated tests against disposable PostgreSQL only; never run test fixtures against either hosted project.
+- After staging acceptance, legal approval and explicit production authorisation, take a backup of the production candidate, review migration drift, then apply committed migrations in order.
+- The production candidate project is `aljommjuvlpohowpmuuh`; it is not the staging project.
 
 ## 2. Sign-in (Supabase → Authentication)
 
-Project callback URL for both providers:
+Use separate OAuth clients for staging and production where practical. For staging, use this callback URL:
 
 ```
-https://aljommjuvlpohowpmuuh.supabase.co/auth/v1/callback
+https://xsafidbgrjkkxwzddysc.supabase.co/auth/v1/callback
 ```
 
-- Google: create a Web application OAuth client. Set the authorised JavaScript origin to the staging website origin and add the callback URL above as an authorised redirect URI. Enter the client ID and secret in Supabase Authentication → Sign In / Providers → Google.
-- GitHub: create an OAuth App. Set its homepage to the staging website and its callback URL to the callback above. Enter its client ID and secret in Supabase Authentication → Sign In / Providers → GitHub.
-- In Supabase URL Configuration, set the exact staging Site URL and allow only the exact staging `/app.html` redirect. Add the production URL separately after production hosting is configured. Do not use broad wildcards.
-- Turn off the Email provider and anonymous sign-ins; the app only offers Google and GitHub.
-- Use separate OAuth clients for staging and production where practical. Keep client secrets in Supabase, never in the repository or browser build.
+- Google: create a Web application OAuth client. Set the authorised JavaScript origin to `https://staging.musitu-christmas-codefest.pages.dev` and add the callback URL above as an authorised redirect URI. Enter the client ID and secret in the staging Supabase project's Authentication → Sign In / Providers → Google.
+- GitHub: create a separate OAuth App. Set its homepage to `https://staging.musitu-christmas-codefest.pages.dev` and its callback URL to the callback above. Enter its client ID and secret in the staging Supabase project's Authentication → Sign In / Providers → GitHub.
+- In staging Supabase URL Configuration, set Site URL to `https://staging.musitu-christmas-codefest.pages.dev` and allow only the exact redirect `https://staging.musitu-christmas-codefest.pages.dev/app.html`. Do not use broad wildcards.
+- Turn off the Email provider and anonymous sign-ins only after confirming the intended Google/GitHub-only login behaviour in staging.
+- Keep client secrets in Supabase, never in the repository, browser build or chat.
 - Verify same verified email across Google and GitHub resolves to the intended single account before launch.
+- Configure production OAuth clients and redirect URLs separately only after the production host is finalised.
 
 ## 3. Website hosting
 
-The intended host remains Cloudflare Pages. PR #18 adds a gated staging-only workflow; it never deploys the production branch. It creates the Pages project if needed and deploys the `staging` preview branch.
-
 - Repository: `musitu-reviewer/musitu-christmas-codefest`
-- Pages project: `musitu-christmas-codefest`
-- Preview URL: `https://staging.musitu-christmas-codefest.pages.dev`
-- Production branch: `main` (the workflow deploys only the `staging` preview branch)
+- Cloudflare Pages project: `musitu-christmas-codefest`
+- Staging preview URL: https://staging.musitu-christmas-codefest.pages.dev
+- Production branch configured on Pages: `main`; staging workflow deploys only preview branch `staging`.
 - Build command: `npm run build`
 - Output directory: `dist`
 - Node.js: 22
 - Build variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (publishable key only), and `SITE_URL`.
-- Before the workflow can deploy, add repository Actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CODEFEST_STAGING_SUPABASE_URL`, and `CODEFEST_STAGING_SUPABASE_PUBLISHABLE_KEY`. Scope the Cloudflare token to Pages edit for this account; never use a global API key. The workflow skips deployment if any are missing.
-- `CODEFEST_STAGING_SUPABASE_PUBLISHABLE_KEY` must be a publishable/anon key, never a `service_role` or `sb_secret_` key.
-- The generated `dist/_headers` file is served by Cloudflare Pages and carries the security headers.
-- Add the preview origin and exact `/app.html` redirect to Supabase Auth URL Configuration and to the Google/GitHub app settings before testing OAuth.
-- Attach `codefest.mftintelligence.com` only after staging acceptance and legal approval.
+- Required GitHub Actions secrets are configured: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CODEFEST_STAGING_SUPABASE_URL`, and `CODEFEST_STAGING_SUPABASE_PUBLISHABLE_KEY`.
+- The staging publishable key must never be a `service_role` or `sb_secret_` key.
+- The generated `dist/_headers` file carries the security headers.
+- Attach `codefest.mftintelligence.com` only after staging acceptance and legal approval. Do not change the Pages production branch or trigger a production deployment as part of staging work.
 
 ## 4. Staging acceptance — required before production release
 
@@ -73,9 +82,9 @@ Record each result with date, tester, environment and commit SHA.
 - [ ] Edit, withdraw and re-register; the same account recovers its existing profile.
 - [ ] A second account cannot read the first account's profile through the REST API.
 - [ ] Confirm sign-out clears the local session; test lost-provider-account recovery guidance.
-- [ ] Confirm registration remains closed on production.
+- [ ] Confirm registration remains closed in both staging and production.
 - [ ] Manual keyboard-only and screen-reader checks; 200% zoom; physical low-end Android and small-screen checks.
-- [ ] Review Supabase security advisors and document the intentional SECURITY DEFINER RPC warnings with independent reviewer sign-off.
+- [ ] Review Supabase security advisors and document intentional SECURITY DEFINER RPC implementations and their private-schema/authentication safeguards.
 - [ ] Restore a staging database backup into a spare project and record the result.
 - [ ] Redeploy the previous website build and record the rollback rehearsal.
 - [ ] Confirm retention/deletion procedure, exceptions and deletion evidence with legal counsel before collecting participant records.
@@ -99,6 +108,6 @@ Set it to `false` immediately to close registration again. The current registrat
 
 ## 7. Release, branch protection and rollback
 
-- Protect `main` with a ruleset: require pull requests, prohibit direct/force pushes and require `database`, `web`, `codeql` and `secrets` checks. As of 25 December 2026, main is not protected; configure this in GitHub settings.
+- Protect `main` with a ruleset: require pull requests, prohibit direct/force pushes and require `database`, `web`, `codeql` and `secrets` checks. Main branch protection is not yet configured; configure it in GitHub settings.
 - Before production deploy: verify CI, take a database backup, apply only committed migrations, deploy the tested commit, and run smoke tests.
 - Roll back the website by redeploying the previous build. Do not reverse migrations; fix forward or restore a verified backup.
