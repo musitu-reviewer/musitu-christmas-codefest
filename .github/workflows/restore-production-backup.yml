@@ -1,0 +1,233 @@
+name: Isolated production backup restore rehearsal
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup_run_id:
+        description: "GitHub Actions run ID that produced the encrypted production backup"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: codefest-production-restore-rehearsal
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Validate inputs and required secrets
+        shell: bash
+        env:
+          BACKUP_RUN_ID: ${{ inputs.backup_run_id }}
+          AGE_IDENTITY: ${{ secrets.CODEFEST_BACKUP_AGE_IDENTITY }}
+          DATABASE_URL: ${{ secrets.CODEFEST_PRODUCTION_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          [[ "$BACKUP_RUN_ID" =~ ^[0-9]+$ ]] || { echo "backup_run_id must be numeric" >&2; exit 1; }
+          [[ -n "$AGE_IDENTITY" && "$AGE_IDENTITY" == AGE-SECRET-KEY-1* ]] || { echo "Missing or malformed age identity secret" >&2; exit 1; }
+          [[ -n "$DATABASE_URL" ]] || { echo "Missing CODEFEST_PRODUCTION_DATABASE_URL" >&2; exit 1; }
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          parsed = urlparse(os.environ["DATABASE_URL"])
+          if parsed.hostname != "db.aljommjuvlpohowpmuuh.supabase.co":
+              raise SystemExit("Refusing restore rehearsal: source is not the Codefest production project.")
+          if not parsed.password or parsed.scheme not in ("postgres", "postgresql"):
+              raise SystemExit("Production database URI is incomplete.")
+          print("Production source endpoint validated; URI values withheld.")
+          PY
+          echo "Restore rehearsal input validation passed."
+
+      - name: Download encrypted backup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: codefest-production-encrypted-db-backup-${{ inputs.backup_run_id }}
+          path: restore-input
+          run-id: ${{ inputs.backup_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install age
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes age
+
+      - name: Decrypt and validate backup artifact
+        shell: bash
+        env:
+          AGE_IDENTITY: ${{ secrets.CODEFEST_BACKUP_AGE_IDENTITY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          identity_file="$RUNNER_TEMP/codefest-age-identity.txt"
+          trap 'rm -f "$identity_file"' EXIT
+          printf '%s\n' "$AGE_IDENTITY" > "$identity_file"
+          chmod 600 "$identity_file"
+          test -s restore-input/codefest-production.dump.age
+          test -s restore-input/manifest.txt
+          grep -qx "source_project=aljommjuvlpohowpmuuh" restore-input/manifest.txt
+          expected_sha="$(sed -n 's/^encrypted_archive_sha256=//p' restore-input/manifest.txt)"
+          actual_sha="$(sha256sum restore-input/codefest-production.dump.age | awk '{print $1}')"
+          [[ -n "$expected_sha" && "$expected_sha" == "$actual_sha" ]] || { echo "Encrypted artifact checksum does not match its manifest" >&2; exit 1; }
+          age --decrypt --identity "$identity_file" --output restore-input/production.dump restore-input/codefest-production.dump.age
+          test -s restore-input/production.dump
+          docker run --rm -v "$PWD/restore-input:/restore:ro" postgres:17-alpine pg_restore --list /restore/production.dump > restore-input/archive-list.txt
+          test -s restore-input/archive-list.txt
+          rm -f "$identity_file"
+          echo "Artifact checksum, age decryption, and PostgreSQL archive validation passed."
+
+      - name: Start disposable Supabase PostgreSQL 17.12.0.012
+        shell: bash
+        run: |
+          set -euo pipefail
+          RESTORE_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$RESTORE_PASSWORD"
+          echo "RESTORE_PASSWORD=$RESTORE_PASSWORD" >> "$GITHUB_ENV"
+          docker run --detach --name codefest-restore-target \
+            --publish 127.0.0.1:54329:5432 \
+            --env POSTGRES_USER=supabase_admin \
+            --env POSTGRES_PASSWORD="$RESTORE_PASSWORD" \
+            --env POSTGRES_DB=postgres \
+            --volume "$PWD/restore-input:/restore:ro" \
+            supabase/postgres:17.12.0.012 \
+            postgres -c config_file=/etc/postgresql/postgresql.conf
+          stable_checks=0
+          for attempt in $(seq 1 90); do
+            # The image entrypoint may briefly start a socket-only initialization
+            # server. Require TCP readiness and a successful SQL query against
+            # the final server on three consecutive checks before continuing.
+            if docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
+              psql -h 127.0.0.1 -U supabase_admin -d postgres -X -A -t -v ON_ERROR_STOP=1 \
+              -c "SELECT 1" 2>/dev/null | grep -qx "1"; then
+              stable_checks=$((stable_checks + 1))
+              if [[ "$stable_checks" -ge 3 ]]; then
+                echo "Final disposable Supabase-compatible PostgreSQL server is stable and accepting SQL over TCP."
+                exit 0
+              fi
+            else
+              stable_checks=0
+            fi
+            sleep 2
+          done
+          docker logs codefest-restore-target
+          echo "Disposable restore database did not become stably ready." >&2
+          exit 1
+
+      - name: Restore dump into the isolated database
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
+            psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE DATABASE codefest_restore_rehearsal;"
+          docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
+            pg_restore --single-transaction --exit-on-error --no-owner --no-acl \
+            --dbname="postgresql://supabase_admin:$RESTORE_PASSWORD@127.0.0.1:5432/codefest_restore_rehearsal" \
+            /restore/production.dump
+          echo "Full PostgreSQL archive restore completed without errors."
+
+      - name: Compare restored application schema and data with production
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.CODEFEST_PRODUCTION_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          cat > restore-input/fingerprint.sql <<'SQL'
+          CREATE TEMP TABLE restore_fingerprints (
+            table_name text PRIMARY KEY,
+            row_count bigint NOT NULL,
+            content_md5 text NOT NULL
+          );
+          DO $$
+          DECLARE item record;
+          BEGIN
+            FOR item IN
+              SELECT tablename FROM pg_tables
+              WHERE schemaname = 'public'
+              ORDER BY tablename
+            LOOP
+              EXECUTE format(
+                'INSERT INTO restore_fingerprints
+                 SELECT %L, count(*),
+                   md5(coalesce(string_agg(to_jsonb(t)::text, E''\\n'' ORDER BY to_jsonb(t)::text), ''''))
+                 FROM public.%I AS t',
+                item.tablename, item.tablename
+              );
+            END LOOP;
+          END $$;
+          SELECT 'COLUMNS|' || md5(coalesce(string_agg(
+            table_name || '.' || column_name || ':' || data_type || ':' ||
+            is_nullable || ':' || coalesce(column_default, ''),
+            E'\\n' ORDER BY table_name, ordinal_position
+          ), ''))
+          FROM information_schema.columns WHERE table_schema = 'public';
+          SELECT 'CONSTRAINT|' || table_name || '|' || constraint_name || '|' || constraint_type
+          FROM information_schema.table_constraints
+          WHERE table_schema = 'public'
+            -- PostgreSQL synthesizes NOT NULL check names from relation OIDs.
+            -- Those names necessarily change after restore; nullability is
+            -- already covered by the column fingerprint above.
+            AND left(constraint_name, 5) <> '2200_'
+          ORDER BY table_name, constraint_name;
+          SELECT 'RLS|' || md5(coalesce(string_agg(
+            c.relname || ':' || c.relrowsecurity::text || ':' || c.relforcerowsecurity::text,
+            E'\\n' ORDER BY c.relname
+          ), ''))
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p');
+          SELECT 'POLICY|' || schemaname || '|' || tablename || '|' || policyname || '|' ||
+            permissive || '|' || roles::text || '|' || cmd || '|' ||
+            -- pg_get_expr may omit the auth schema when it is on search_path.
+            -- Canonicalize this display-only qualification difference.
+            regexp_replace(coalesce(qual, ''), 'auth\.uid\(\)', 'uid()', 'g') || '|' ||
+            regexp_replace(coalesce(with_check, ''), 'auth\.uid\(\)', 'uid()', 'g')
+          FROM pg_policies WHERE schemaname = 'public'
+          ORDER BY schemaname, tablename, policyname;
+          SELECT 'DATA|' || table_name || '|' || row_count::text || '|' || content_md5
+          FROM restore_fingerprints ORDER BY table_name;
+          SELECT 'KEY_TABLES|' ||
+            (to_regclass('public.event_settings') IS NOT NULL)::text || '|' ||
+            (to_regclass('public.tracks') IS NOT NULL)::text || '|' ||
+            (to_regclass('public.profiles') IS NOT NULL)::text || '|' ||
+            (to_regclass('auth.users') IS NOT NULL)::text;
+          SQL
+          chmod 600 restore-input/fingerprint.sql
+          docker exec -e DATABASE_URL="$DATABASE_URL" codefest-restore-target \
+            sh -euc 'psql "$DATABASE_URL" -X -A -t -v ON_ERROR_STOP=1 -f /restore/fingerprint.sql' \
+            > restore-input/source-fingerprint.txt
+          docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
+            psql "postgresql://supabase_admin:$RESTORE_PASSWORD@127.0.0.1:5432/codefest_restore_rehearsal" \
+            -X -A -t -v ON_ERROR_STOP=1 -f /restore/fingerprint.sql \
+            > restore-input/restored-fingerprint.txt
+          diff -u restore-input/source-fingerprint.txt restore-input/restored-fingerprint.txt
+          key_tables="$(docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
+            psql "postgresql://supabase_admin:$RESTORE_PASSWORD@127.0.0.1:5432/codefest_restore_rehearsal" \
+            -X -A -t -v ON_ERROR_STOP=1 \
+            -c "SELECT (to_regclass('public.event_settings') IS NOT NULL)::int + (to_regclass('public.tracks') IS NOT NULL)::int + (to_regclass('public.profiles') IS NOT NULL)::int;")"
+          [[ "$key_tables" == "3" ]] || { echo "One or more required Codefest application tables are missing." >&2; exit 1; }
+          registration_open="$(docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
+            psql "postgresql://supabase_admin:$RESTORE_PASSWORD@127.0.0.1:5432/codefest_restore_rehearsal" \
+            -X -A -t -v ON_ERROR_STOP=1 \
+            -c "SELECT registration_open FROM public.event_settings WHERE id = true;")"
+          [[ "$registration_open" == "f" ]] || { echo "Restored production registration flag is not false as expected." >&2; exit 1; }
+          echo "Schema, constraints, RLS, policies, public-table row counts/content fingerprints, required tables, and closed-registration setting all match production."
+
+      - name: Report restore rehearsal
+        if: success()
+        run: |
+          echo "ISOLATED_RESTORE=PASS"
+          echo "POSTGRES_IMAGE=supabase/postgres:17.12.0.012"
+          echo "STAGING_DATABASE_MODIFIED=false"
+          echo "RESTORE_TARGET=disposable GitHub Actions container"
+
+      - name: Remove disposable database and plaintext files
+        if: always()
+        shell: bash
+        run: |
+          docker rm --force codefest-restore-target >/dev/null 2>&1 || true
+          rm -f restore-input/production.dump restore-input/archive-list.txt restore-input/fingerprint.sql
