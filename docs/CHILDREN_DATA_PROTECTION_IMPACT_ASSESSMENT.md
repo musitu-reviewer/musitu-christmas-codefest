@@ -58,10 +58,10 @@ S.I. 155 of 2024 regulations 3–4 address data-controller licensing; regulation
 Supabase's project region is London, UK. Determine Zimbabwe transfer notification requirements before live child-data collection. Assess whether UK GDPR or EU GDPR applies based on the event's targeting, establishment, offering of services or monitoring, not merely by observing that a database region is in the UK. Assess U.S. COPPA only if the service is directed to U.S. children under 13 or the operator has actual knowledge in a covered context; this event excludes under-13 participation and must not create a child signup pathway.
 
 Questions for internal MUSITU review:
-- controller entity identity, licensing tier and exemption analysis;
-- DPO appointment, approved qualification/certification and regulator notification;
+- controller legal-person identity and current POTRAZ data-controller licence (S.I. 155/2024 regs 3–6); the ordinary event-organiser activity does not appear to fit the narrow personal/household, law-enforcement, journalistic, historical or archival exemptions in reg 8;
+- DPO appointment is a mandatory controller duty under reg 12, with approved qualification/certification under reg 13 and DP2 notification; this is not an optional 'if required' item;
 - all processing-activity notifications and foreign-transfer notices;
-- written processor agreements, sub-processors, region and access controls;
+- written processor agreements, sub-processors, region and access controls; the confirmed London Supabase region creates an international processing/transfer issue that must be mapped and notified to POTRAZ before child-data collection;
 - basis/authority for parental consent and handling disputed guardianship;
 - children's rights request handling and guardian representative process;
 - retention deadlines and any prize/safeguarding/legal exceptions;
@@ -72,9 +72,9 @@ Questions for internal MUSITU review:
 
 | Action | Owner role | Evidence to close |
 |---|---|---|
-| Name Safeguarding Lead and deputy | Event owner | Restricted role register and availability |
+| Name Safeguarding Lead and deputy | Event owner | Restricted role register, acceptance and availability |
 | Confirm data controller licence / exemption | Privacy owner | Documented current POTRAZ status and rationale |
-| Appoint and notify DPO if required | Event owner | Appointment and DP2 evidence |
+| Appoint and notify a qualified/certified DPO | Event owner | Signed appointment, qualification/certification evidence and POTRAZ DP2 notification receipt |
 | Assess and make processing/transfer notifications | Privacy owner | Submission receipts / written rationale |
 | Verify provider DPAs and cross-border mechanisms | Privacy owner | Processor register and signed terms |
 | Confirm legal retention exceptions | Privacy owner | Approved schedule |
@@ -82,7 +82,13 @@ Questions for internal MUSITU review:
 | Verify deletion job and test recovery | Engineering | Automated test and deletion evidence |
 | Review DPIA regularly and when processing changes | Privacy owner | Dated review history |
 
-## 8. Conclusion
+## 8. Regulatory determination and release decision (25 December 2026)
+
+**Current determination: NO-GO for live child-data processing.** S.I. 155 of 2024 regulation 3 requires a controller licence for persons deciding the purposes/means or data collected, subject to limited exemptions. The Codefest controller is expected to determine those matters and the listed exemptions do not obviously apply; obtain and verify the controller licence and correct tier before live processing. Regulation 10(2) requires notification of processing activities and intended transfers/sharing outside Zimbabwe. Regulation 10(5) specifically requires guardian consent, reasonable efforts to verify it, regular child-data DPIAs, privacy by design/default, and prohibits automated decisions affecting children's rights. Regulations 12–14 require appointment, written notification and appropriate qualifications/certification for a DPO. These are statutory controls, not optional engineering enhancements. The Act's sections 28–29 govern transfers outside Zimbabwe; adequacy and any permitted exception must be assessed for each recipient/country. The London Supabase region is confirmed, but the full data-flow map and contractual/subprocessor locations are not yet evidenced. No transfer approval, notification, licence or DPO filing is claimed.
+
+**Release conditions:** no real participant/guardian data until the controller identity/licence, DPO appointment and DP2 filing, processing and international-transfer notifications, processor agreements and transfer assessment, and the operational child-data controls are evidenced. The DPO and Safeguarding Lead are distinct responsibilities unless a qualified and conflict-free person is formally assigned both and capacity is demonstrated.
+
+## 9. Conclusion
 
 The proposed architecture materially reduces routine exposure by separating guardian details and DOB from public participant profiles, restricting privileged operations and requiring manual guardianship review. Residual regulatory and operational risks remain, especially cross-border processing notifications, controller/DPO status, assignment of safeguarding roles, processor contracts and final retention design. This DPIA is an internal working assessment; it does not state that the system is legally compliant or that any regulator filing has been made.
 
