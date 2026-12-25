@@ -1,0 +1,89 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+
+const corsHeaders={"access-control-allow-origin":Deno.env.get("SITE_URL")??"","access-control-allow-headers":"authorization, apikey, content-type","access-control-allow-methods":"POST, OPTIONS","content-type":"application/json"};
+const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers:corsHeaders});
+const hex=(b:Uint8Array)=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");
+const token=()=>{const b=new Uint8Array(32);crypto.getRandomValues(b);return hex(b);};
+const digest=async(s:string)=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))));
+const emailRE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+Deno.serve(async(req:Request)=>{
+ if(req.method==="OPTIONS")return new Response(null,{headers:corsHeaders});
+ if(req.method!=="POST")return reply(405,{error:"method_not_allowed"});
+ const url=Deno.env.get("SUPABASE_URL"), anon=Deno.env.get("SUPABASE_ANON_KEY"), service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+ const resend=Deno.env.get("RESEND_API_KEY"), from=Deno.env.get("GUARDIAN_FROM_EMAIL"), site=Deno.env.get("SITE_URL");
+ if(!url||!anon||!service||!resend||!from||!site)return reply(503,{error:"service_not_configured"});
+ const authorization=req.headers.get("authorization")??"";
+ const tokenBearer=authorization.replace(/^Bearer\s+/i,"");
+ const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+ const caller=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
+ const body=await req.json().catch(()=>null);
+ if(!body||typeof body.action!=="string")return reply(400,{error:"invalid_request"});
+ const send=async(to:string,subject:string,html:string)=>{
+  const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"authorization":`Bearer ${resend}`,"content-type":"application/json"},body:JSON.stringify({from,to,subject,html})});
+  if(!r.ok)throw new Error("email_delivery_failed");
+ };
+ try{
+  if(body.action==="verify"){
+   if(typeof body.token!=="string"||body.token.length!==64)return reply(400,{error:"invalid_verification_token"});
+   const {data,error}=await admin.rpc("guardian_confirm_contact",{p_token:body.token});
+   if(error)throw error;
+   return reply(200,{status:data?.status??"guardian_verification_required",next_step:"independent_human_guardianship_review"});
+  }
+  const {data:userData,error:userError}=await caller.auth.getUser(tokenBearer);
+  if(userError||!userData.user)return reply(401,{error:"not_signed_in"});
+  const user=userData.user;
+  if(body.action==="request"){
+   const participant=(user.email??"").toLowerCase();
+   if(!participant||participant!==(String(body.participant_email??"").toLowerCase()))return reply(403,{error:"participant_email_mismatch"});
+   const guardian=String(body.guardian_email??"").trim().toLowerCase();
+   if(!emailRE.test(guardian)||guardian===participant)return reply(400,{error:"invalid_guardian_contact"});
+   const raw=token();
+   const key=await digest(participant+"|"+(req.headers.get("cf-connecting-ip")??req.headers.get("x-real-ip")??"unknown"));
+   const {data,error}=await admin.rpc("guardian_consent_start",{
+    p_participant_email:participant,p_participant_date_of_birth:body.participant_date_of_birth,
+    p_guardian_name:body.guardian_name,p_guardian_email:guardian,p_guardian_phone:body.guardian_phone??null,
+    p_relationship:body.relationship,p_authority_confirmed:body.authority_confirmed===true,
+    p_participation_consent:body.participation_consent===true,p_privacy_notice_acknowledged:body.privacy_notice_acknowledged===true,
+    p_consent_version:body.consent_version,p_privacy_version:body.privacy_version,
+    p_photo:body.photo===true,p_video:body.video===true,p_marketing:body.marketing===true,
+    p_token:raw,p_rate_limit_key:key
+   });
+   if(error)throw error;
+   const link=`${site.replace(/\/$/,"")}/app.html?guardian_token=${encodeURIComponent(raw)}`;
+   await send(guardian,"MUSITU Christmas Codefest — verify guardian contact",
+    `<p>A request has been made for a young person to participate in MUSITU Christmas Codefest.</p><p>Review the consent details and verify this email address using the secure link below. Email verification alone does not establish guardianship; an organiser will independently review authority.</p><p><a href="${link}">Verify guardian email</a></p><p>This single-use link expires in 24 hours. If you did not expect this message, ignore it and contact support@mftintelligence.com.</p>`);
+   return reply(202,{status:"guardian_consent_pending",message:"Verification email sent."});
+  }
+  const roles=(user.app_metadata?.codefest_roles??[]) as string[];
+  if(!Array.isArray(roles)||!roles.includes("safeguarding_reviewer"))return reply(403,{error:"reviewer_access_required"});
+  if(body.action==="queue"){
+   const {data,error}=await admin.rpc("guardian_review_queue");
+   if(error)throw error;
+   return reply(200,{items:data??[]});
+  }
+  if(body.action==="review"){
+   if(typeof body.consent_id!=="string"||!["verified","rejected"].includes(body.decision)||
+     !["guardian_callback","independent_channel","guardian_visible_meeting","trusted_institutional_reference"].includes(body.method)||
+     typeof body.notes!=="string"||body.notes.trim().length<12||body.notes.length>1000)return reply(400,{error:"invalid_guardian_review"});
+   const {data:items,error:queueError}=await admin.rpc("guardian_review_queue");
+   if(queueError)throw queueError;
+   const item=(items??[]).find((x:any)=>x.id===body.consent_id);
+   if(!item)return reply(404,{error:"guardian_verification_required"});
+   if(item.participant_email.toLowerCase()===(user.email??"").toLowerCase())return reply(403,{error:"reviewer_conflict_of_interest"});
+   const {error}=await admin.rpc("guardian_consent_review",{p_consent_id:body.consent_id,p_decision:body.decision,p_method:body.method,p_notes:body.notes,p_reviewer_id:user.id});
+   if(error)throw error;
+   return reply(200,{status:body.decision==="verified"?"guardian_consent_verified":"guardian_consent_rejected"});
+  }
+  return reply(400,{error:"invalid_request"});
+ }catch(e){
+  const message=String((e as Error)?.message??"");
+  if(message.includes("email_delivery_failed"))return reply(502,{error:"email_delivery_failed"});
+  if(message.includes("guardian_request_exists"))return reply(409,{error:"guardian_request_exists"});
+  if(message.includes("rate_limited"))return reply(429,{error:"rate_limited"});
+  if(message.includes("guardian_consent_required"))return reply(400,{error:"guardian_consent_required"});
+  if(message.includes("registration_closed"))return reply(403,{error:"registration_closed"});
+  console.error("guardian-consent request failed",message.slice(0,160));
+  return reply(400,{error:"request_not_processed"});
+ }
+});
