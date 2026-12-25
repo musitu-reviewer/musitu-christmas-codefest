@@ -86,12 +86,21 @@ Deno.serve(async(req:Request)=>{
    const withdrawalRaw=token();
    const rate2=await digest(participant+"|withdrawal|"+(req.headers.get("cf-connecting-ip")??req.headers.get("x-real-ip")??"unknown"));
    const withdrawal=await admin.rpc("guardian_withdrawal_start",{p_id:data.request_id,p_email:guardian,p_token:withdrawalRaw,p_rate_key:rate2});
-   if(withdrawal.error)throw withdrawal.error;
-   if(withdrawal.data?.rate_limited===true)return reply(429,{error:"rate_limited"});
+   if(withdrawal.error||withdrawal.data?.rate_limited===true){
+    const cleanup=await admin.rpc("guardian_consent_delivery_failed",{p_id:data.request_id});
+    if(cleanup.error)console.error("guardian request preparation recovery failed");
+    return reply(withdrawal.data?.rate_limited===true?429:502,{error:withdrawal.data?.rate_limited===true?"rate_limited":"request_preparation_failed"});
+   }
    const link=`${site.replace(/\/$/,"")}/app.html?guardian_token=${encodeURIComponent(raw)}`;
    const withdrawalLink=`${site.replace(/\/$/,"")}/app.html?guardian_withdrawal_token=${encodeURIComponent(withdrawalRaw)}`;
-   await send(guardian,"MUSITU Christmas Codefest — guardian consent request",
-    `<p>A request has been made for a young person to participate in MUSITU Christmas Codefest.</p><p>Open the secure link to verify this email address and personally confirm or decline guardian consent. MUSITU will independently review guardianship authority.</p><p><a href="${link}">Review and confirm guardian consent</a></p><p>You may withdraw consent at any time using this separate single-use link: <a href="${withdrawalLink}">Withdraw guardian consent</a>.</p><p>Both links expire in 24 hours. If you did not expect this message, ignore it and contact support@mftintelligence.com.</p>`);
+   try{
+    await send(guardian,"MUSITU Christmas Codefest — guardian consent request",
+     `<p>A request has been made for a young person to participate in MUSITU Christmas Codefest.</p><p>Open the secure link to verify this email address and personally confirm or decline guardian consent. MUSITU will independently review guardianship authority.</p><p><a href="${link}">Review and confirm guardian consent</a></p><p>You may withdraw consent at any time using this separate single-use link: <a href="${withdrawalLink}">Withdraw guardian consent</a>.</p><p>Both links expire in 24 hours. If you did not expect this message, ignore it and contact support@mftintelligence.com.</p>`);
+   }catch{
+    const cleanup=await admin.rpc("guardian_consent_delivery_failed",{p_id:data.request_id});
+    if(cleanup.error)console.error("guardian email delivery recovery failed");
+    return reply(502,{error:"email_delivery_failed"});
+   }
    return reply(202,{status:"guardian_consent_pending",message:"Verification email sent."});
   }
   const roles=(user.app_metadata?.codefest_roles??[]) as string[];
