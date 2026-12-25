@@ -59,6 +59,6 @@ test('guardian requests can be opened independently while participant registrati
   fails(()=>start({email:'under13-staging-gate@example.test',dob:'2015-01-01',t:token('4')}),'under13_ineligible');
  } finally {
   sql(`update public.event_settings set registration_open=${prior.registration_open},registration_opens_at=${q(prior.registration_opens_at)},registration_closes_at=${q(prior.registration_closes_at)} where id=true`);
-  sql(`do $ begin if exists(select 1 from information_schema.columns where table_schema='public' and table_name='event_settings' and column_name='guardian_consent_requests_open') then update public.event_settings set guardian_consent_requests_open=false where id=true; end if; end $;`);
+  sql('update public.event_settings set guardian_consent_requests_open=false where id=true');
  }
 });
