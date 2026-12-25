@@ -5,6 +5,7 @@ import { harare } from './lib.ts';
 
 const root=document.getElementById('app')!;
 const SUPPORT='support@mftintelligence.com';
+const todayHarare=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Harare',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v=(k:string)=>p.find(x=>x.type===k)?.value??'';return `${v('year')}-${v('month')}-${v('day')}`;};
 let tracks:[string,string][]=[];
 let open=true;
 const CLOSED='Registration is not open at the moment.';
@@ -26,13 +27,13 @@ function profileFields(p:any){return[
 ];}
 const profileArgs=(f:FormData)=>({p_display_name:text(f,'name'),p_country:text(f,'country'),p_team_preference:text(f,'preference'),p_track:text(f,'track'),p_kiro:f.has('kiro')});
 function eligibilityStart(d:any){
- const dob=field('Date of birth',h('input',{type:'date',name:'dob',required:true,autocomplete:'bday',max:new Date().toISOString().slice(0,10)}),'Used privately to determine the correct eligibility route. It is not shown on your public profile.');
+ const dob=field('Date of birth',h('input',{type:'date',name:'dob',required:true,autocomplete:'bday',max:todayHarare()}),'Used privately to determine the correct eligibility route. It is not shown on your public profile.');
  return panel('Eligibility and registration',
  h('p',{},'Enter your date of birth. Adults aged 18 or older register independently. Participants aged 13–17 need verified parent/legal-guardian consent and their own assent. Children under 13 cannot register.'),
  form('Continue',async f=>{
   const date=text(f,'dob');if(!date)throw new Error('Enter your date of birth.');
-  const today=new Date().toISOString().slice(0,10);const birth=new Date(date+'T00:00:00Z');const age=new Date(today+'T00:00:00Z').getUTCFullYear()-birth.getUTCFullYear()-((today.slice(5)<date.slice(5))?1:0);
-  if(!Number.isFinite(Date.parse(date))||date>new Date().toISOString().slice(0,10))throw new Error('Enter a valid date of birth.');
+  const today=todayHarare();const birth=new Date(date+'T00:00:00Z');const age=new Date(today+'T00:00:00Z').getUTCFullYear()-birth.getUTCFullYear()-((today.slice(5)<date.slice(5))?1:0);
+  if(!Number.isFinite(Date.parse(date))||date>todayHarare())throw new Error('Enter a valid date of birth.');
   if(age<13)return 'This event cannot accept registrations from anyone under 13. Contact the organisers if you need help.';
   if(age<18){minorRequest(d,date);return 'Complete the guardian consent request below.';}
   adultRegistration(d,date);
@@ -93,7 +94,7 @@ function minorRegistration(d:any){
  h('p',{},'Your guardian contact has been verified and your guardian’s authority independently reviewed. Read the assent statement with your guardian before continuing.'),
  h('p',{},'I understand the event rules and code of conduct. I will treat others respectfully, protect private information, and ask an organiser for help if I feel unsafe. I understand that I may stop participating and ask for help at any time.'),
  form('I agree and register',f=>run(rpc('register',{...profileArgs(f),p_age_attested:true,p_dob:text(f,'dob'),p_assent:f.has('assent'),p_assent_version:d.settings.participant_assent_version,p_terms_version:d.settings.terms_version}),'Your registration is complete.'),
- ...profileFields(d.profile),field('Date of birth',h('input',{type:'date',name:'dob',required:true,max:new Date().toISOString().slice(0,10)}),'Enter the same date of birth used in the guardian request.'),
+ ...profileFields(d.profile),field('Date of birth',h('input',{type:'date',name:'dob',required:true,max:todayHarare()}),'Enter the same date of birth used in the guardian request.'),
  h('label',{class:'check'},h('input',{type:'checkbox',name:'assent',required:true}),'I have read and agree to the participant assent statement.'),
  h('label',{class:'check'},h('input',{type:'checkbox',required:true}),'I agree to the event terms, code of conduct and privacy notice.')));
 }
