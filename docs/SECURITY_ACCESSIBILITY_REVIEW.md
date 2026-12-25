@@ -31,11 +31,11 @@ The CI workflow runs:
 
 The current PR's latest CI run must be green before merge. CI automation does not prove that a real Google/GitHub provider flow, a real second-user isolation test against hosted Auth, or an assistive-technology session has passed.
 
-## Supabase advisor finding
+## Supabase advisor finding and mitigation
 
-Supabase reports four warnings because the public registration RPCs are `SECURITY DEFINER` functions callable by signed-in users. This is intentional for this design: table writes are revoked from clients, and these RPCs are the controlled write boundary. The migration explicitly revokes execution from `PUBLIC` and `anon`, grants it to `authenticated`, derives the user from `auth.uid()`, validates the verified email/registration state, and fixes `search_path` to empty.
+The current hosted project still reports four warnings because its existing public registration RPCs are `SECURITY DEFINER` functions. PR #18 adds a migration that moves their privileged bodies into the non-exposed `private` schema and leaves the PostgREST-facing public functions as `SECURITY INVOKER` wrappers. The private functions are granted only to `authenticated`; the public wrappers are also granted only to `authenticated`. All privileged functions use an empty `search_path` and derive identity from `auth.uid()`.
 
-These warnings are documented, not suppressed. Before launch, an independent reviewer should verify the function bodies and grants against the hosted schema. Do not add more `SECURITY DEFINER` functions without the same review.
+This mitigation is in the repository but has not yet been applied to the hosted project. After applying migrations to staging, rerun Supabase security advisors and verify the public-schema warnings disappear. If warnings remain, investigate rather than suppressing them. An independent reviewer must still inspect the private function bodies, schema exposure and grants before launch.
 
 ## Open release risks
 
