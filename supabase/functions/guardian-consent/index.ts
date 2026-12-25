@@ -57,10 +57,12 @@ Deno.serve(async(req:Request)=>{
     p_token:raw,p_rate_limit_key:key
    });
    if(error)throw error;
+   if(data?.rate_limited===true)return reply(429,{error:"rate_limited"});
    const withdrawalRaw=token();
    const rate2=await digest(participant+"|withdrawal|"+(req.headers.get("cf-connecting-ip")??req.headers.get("x-real-ip")??"unknown"));
    const withdrawal=await admin.rpc("guardian_withdrawal_start",{p_id:data.request_id,p_email:guardian,p_token:withdrawalRaw,p_rate_key:rate2});
    if(withdrawal.error)throw withdrawal.error;
+   if(withdrawal.data?.rate_limited===true)return reply(429,{error:"rate_limited"});
    const link=`${site.replace(/\/$/,"")}/app.html?guardian_token=${encodeURIComponent(raw)}`;
    const withdrawalLink=`${site.replace(/\/$/,"")}/app.html?guardian_withdrawal_token=${encodeURIComponent(withdrawalRaw)}`;
    await send(guardian,"MUSITU Christmas Codefest — guardian consent request",
