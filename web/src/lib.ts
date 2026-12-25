@@ -8,6 +8,7 @@ export const MESSAGES: Record<string, string> = {
   not_allowed: 'This account cannot register. Contact support.',
   registration_closed: 'Registration is not open.',
   terms_outdated: 'The terms have changed. Reload the page and review them.',
+  age_attestation_required: 'Confirm that you are at least 18 years old to register.',
   invalid_name: 'Use 2 to 60 characters, with no links, web addresses or < > symbols.',
   invalid_country: 'The country name is too long.',
   invalid_track: 'Choose a track from the list.',
