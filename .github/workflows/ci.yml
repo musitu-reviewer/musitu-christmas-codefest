@@ -28,7 +28,13 @@ jobs:
         run: |
           git config --global http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
           git clone --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
-          git fetch origin "$GITHUB_REF"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            # The synthetic refs/pull/<n>/merge ref may disappear immediately
+            # after a PR is merged; the head ref remains the stable source.
+            git fetch origin "refs/pull/${{ github.event.pull_request.number }}/head"
+          else
+            git fetch origin "$GITHUB_REF"
+          fi
           git checkout --detach FETCH_HEAD
           git config --global --unset http.extraheader
       - uses: actions/setup-node@v5
@@ -57,7 +63,13 @@ jobs:
         run: |
           git config --global http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
           git clone --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
-          git fetch origin "$GITHUB_REF"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            # The synthetic refs/pull/<n>/merge ref may disappear immediately
+            # after a PR is merged; the head ref remains the stable source.
+            git fetch origin "refs/pull/${{ github.event.pull_request.number }}/head"
+          else
+            git fetch origin "$GITHUB_REF"
+          fi
           git checkout --detach FETCH_HEAD
           git config --global --unset http.extraheader
       - uses: actions/setup-node@v5
@@ -84,7 +96,13 @@ jobs:
         run: |
           git config --global http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
           git clone --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
-          git fetch origin "$GITHUB_REF"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            # The synthetic refs/pull/<n>/merge ref may disappear immediately
+            # after a PR is merged; the head ref remains the stable source.
+            git fetch origin "refs/pull/${{ github.event.pull_request.number }}/head"
+          else
+            git fetch origin "$GITHUB_REF"
+          fi
           git checkout --detach FETCH_HEAD
           git config --global --unset http.extraheader
       - uses: github/codeql-action/init@v3
@@ -101,7 +119,13 @@ jobs:
         run: |
           git config --global http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
           git clone --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
-          git fetch origin "$GITHUB_REF"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            # The synthetic refs/pull/<n>/merge ref may disappear immediately
+            # after a PR is merged; the head ref remains the stable source.
+            git fetch origin "refs/pull/${{ github.event.pull_request.number }}/head"
+          else
+            git fetch origin "$GITHUB_REF"
+          fi
           git checkout --detach FETCH_HEAD
           git config --global --unset http.extraheader
       - name: Scan history for secrets
