@@ -24,6 +24,12 @@ Deno.serve(async(req:Request)=>{
   if(!r.ok)throw new Error("email_delivery_failed");
  };
  try{
+  if(body.action==="withdrawal_confirm"){
+   if(body.confirm!==true||typeof body.token!=="string"||body.token.length!==64)return reply(400,{error:"invalid_verification_token"});
+   const {data,error}=await admin.rpc("guardian_confirm_withdrawal",{p_token:body.token});
+   if(error)throw error;
+   return reply(200,{status:data?.status??"guardian_consent_withdrawn",eligibility_revoked:data?.eligibility_revoked===true});
+  }
   if(body.action==="verify"){
    if(typeof body.token!=="string"||body.token.length!==64)return reply(400,{error:"invalid_verification_token"});
    if(body.authority_confirmed!==true||body.participation_consent!==true||body.privacy_notice_acknowledged!==true)return reply(400,{error:"guardian_consent_required"});
@@ -51,9 +57,14 @@ Deno.serve(async(req:Request)=>{
     p_token:raw,p_rate_limit_key:key
    });
    if(error)throw error;
+   const withdrawalRaw=token();
+   const rate2=await digest(participant+"|withdrawal|"+(req.headers.get("cf-connecting-ip")??req.headers.get("x-real-ip")??"unknown"));
+   const withdrawal=await admin.rpc("guardian_withdrawal_start",{p_id:data.request_id,p_email:guardian,p_token:withdrawalRaw,p_rate_key:rate2});
+   if(withdrawal.error)throw withdrawal.error;
    const link=`${site.replace(/\/$/,"")}/app.html?guardian_token=${encodeURIComponent(raw)}`;
-   await send(guardian,"MUSITU Christmas Codefest — verify guardian contact",
-    `<p>A request has been made for a young person to participate in MUSITU Christmas Codefest.</p><p>Review the consent details and verify this email address using the secure link below. Email verification alone does not establish guardianship; an organiser will independently review authority.</p><p><a href="${link}">Verify guardian email</a></p><p>This single-use link expires in 24 hours. If you did not expect this message, ignore it and contact support@mftintelligence.com.</p>`);
+   const withdrawalLink=`${site.replace(/\/$/,"")}/app.html?guardian_withdrawal_token=${encodeURIComponent(withdrawalRaw)}`;
+   await send(guardian,"MUSITU Christmas Codefest — guardian consent request",
+    `<p>A request has been made for a young person to participate in MUSITU Christmas Codefest.</p><p>Open the secure link to verify this email address and personally confirm or decline guardian consent. MUSITU will independently review guardianship authority.</p><p><a href="${link}">Review and confirm guardian consent</a></p><p>You may withdraw consent at any time using this separate single-use link: <a href="${withdrawalLink}">Withdraw guardian consent</a>.</p><p>Both links expire in 24 hours. If you did not expect this message, ignore it and contact support@mftintelligence.com.</p>`);
    return reply(202,{status:"guardian_consent_pending",message:"Verification email sent."});
   }
   const roles=(user.app_metadata?.codefest_roles??[]) as string[];
