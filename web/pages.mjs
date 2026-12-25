@@ -58,7 +58,6 @@ const rubric = (event) => `<table><caption>Judging criteria</caption>
 <tbody>${event.rubric.map((r) => `<tr><th scope="row">${esc(r.criterion)}</th><td>${r.weight}%</td></tr>`).join('')}</tbody></table>`;
 
 export function pages(event) {
-  const minimumAge = event.eligibility?.minimumAge ?? 18;
   const retention = event.dataRetention?.ordinaryParticipantRecordsDeleteOrAnonymiseBy;
   const retentionDate = retention
     ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Harare', day: 'numeric', month: 'long', year: 'numeric' })
@@ -94,7 +93,7 @@ export function pages(event) {
 </section>
 <section aria-labelledby="who">
   <h2 id="who">Who can take part</h2>
-  <p>Participants must be at least ${minimumAge} years old on the date they register. International participation is allowed wherever lawful. You may enter individually or as a team of up to ${event.maxTeamSize}. You need an email address you can verify. Read the <a href="terms.html">draft terms</a> before registration opens.</p>
+  <p>Adults aged 18 or older may register independently. Young people aged 13–17 may participate only after an individual parent or legal guardian completes verified consent and the participant provides their own assent. Children under 13 are not eligible for this event. International participation is allowed wherever lawful. You may enter individually or as a team of up to ${event.maxTeamSize}. You need an email address you can verify. Read the <a href="terms.html">draft terms</a> before registration opens.</p>
 </section>
 <section aria-labelledby="tracks">
   <h2 id="tracks">Eight challenge tracks</h2>
@@ -161,7 +160,7 @@ ${event.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p
 <li>Submit only work you have the right to submit, and credit third-party code, data and models.</li>
 <li>You keep ownership of your project.</li>
 <li>The organiser may disqualify entries that break the rules, and records the reason.</li>
-<li>You must be at least ${minimumAge} years old on the date you register. International participation is permitted wherever lawful. Under-18 entries are not eligible; guardian consent does not waive this minimum age.</li>
+<li>Adults aged 18 or older may register independently. Participants aged 13–17 require verified consent from a parent or legal guardian and their own participant assent before registration is accepted. Children under 13 are not eligible. International participation is permitted wherever lawful.</li>
 <li>You can withdraw at any time from your dashboard. Questions: ${mail}.</li>
 </ol>` },
 
