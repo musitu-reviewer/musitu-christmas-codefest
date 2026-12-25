@@ -59,23 +59,24 @@ function minorRequest(d:any,date:string){
  field('Guardian email',h('input',{name:'guardian_email',type:'email',required:true,autocomplete:'email'})),
  field('Guardian phone (optional)',h('input',{name:'guardian_phone',type:'tel',autocomplete:'tel'})),
  field('Relationship',h('select',{name:'relationship',required:true},...options([['parent','Parent'],['mother','Mother'],['father','Father'],['legal_guardian','Legal guardian']],''))),
- h('fieldset',{},h('legend',{},'Optional publicity permissions — all default to off'),
- ...[['photo','Photographs'],['video','Video'],['marketing','Promotional use']].map(([name,label])=>h('label',{class:'check'},h('input',{type:'checkbox',name}),label)),
- h('p',{},'These permissions are optional, separate from participation, and can be declined without affecting eligibility.')))),signOutRow());
+ h('p',{},'The guardian will make any optional publicity choices on the secure consent page. They default to off.'))),signOutRow());
 }
 function guardianConfirmation(token:string){
  root.replaceChildren(panel('Parent or legal guardian consent',
   h('p',{},'You are confirming consent for a young person to participate in MUSITU Christmas Codefest. The secure link verifies control of this guardian email address; your affirmative consent is recorded now, and MUSITU will separately review your guardianship authority.'),
   form('Confirm guardian consent',async f=>{
    if(!f.has('authority')||!f.has('participation')||!f.has('privacy'))throw new Error('Confirm all three statements to continue.');
-   await guardianFunction('verify',{token,authority_confirmed:true,participation_consent:true,privacy_notice_acknowledged:true},false);
+   await guardianFunction('verify',{token,authority_confirmed:true,participation_consent:true,privacy_notice_acknowledged:true,photo:f.has('photo'),video:f.has('video'),marketing:f.has('marketing')},false);
    root.replaceChildren(panel('Guardian consent recorded',h('p',{},'Your email and consent choices are recorded. MUSITU will independently review your guardianship authority. The participant cannot register until that review is complete and they provide their own assent.')));
    return 'Guardian consent recorded.';
   },
    h('label',{class:'check'},h('input',{type:'checkbox',name:'authority',required:true}),'I am this participant’s parent or legal guardian and have authority to give this consent.'),
    h('label',{class:'check'},h('input',{type:'checkbox',name:'participation',required:true}),'I consent to this young person taking part in MUSITU Christmas Codefest.'),
    h('label',{class:'check'},h('input',{type:'checkbox',name:'privacy',required:true}),'I have read and acknowledge the children’s privacy notice.'),
-   h('p',{},'Optional publicity permissions are not included in this consent and remain off unless separately authorised. If you did not expect this request, close this page and contact ',support(),'.'))));
+   h('fieldset',{},h('legend',{},'Optional publicity permissions — all off unless you choose otherwise'),
+    ...[['photo','Photographs'],['video','Video'],['marketing','Promotional use']].map(([name,label])=>h('label',{class:'check'},h('input',{type:'checkbox',name}),label)),
+    h('p',{},'These choices are separate from participation and can be declined without affecting eligibility.')),
+   h('p',{},'If you did not expect this request, close this page and contact ',support(),'.'))));
 }
 function minorRegistration(d:any){
  return panel('Participant assent and registration',
