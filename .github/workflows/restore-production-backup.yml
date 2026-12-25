@@ -69,8 +69,8 @@ jobs:
           printf '%s\n' "$AGE_IDENTITY" > "$identity_file"
           chmod 600 "$identity_file"
           test -s restore-input/codefest-production.dump.age
-          grep -qx "source_project=aljommjuvlpohowpmuuh" <(grep '^source_project=' restore-input/manifest.txt)
           test -s restore-input/manifest.txt
+          grep -qx "source_project=aljommjuvlpohowpmuuh" <(grep '^source_project=' restore-input/manifest.txt)
           expected_sha="$(sed -n 's/^encrypted_archive_sha256=//p' restore-input/manifest.txt)"
           actual_sha="$(sha256sum restore-input/codefest-production.dump.age | awk '{print $1}')"
           [[ -n "$expected_sha" && "$expected_sha" == "$actual_sha" ]] || { echo "Encrypted artifact checksum does not match its manifest" >&2; exit 1; }
