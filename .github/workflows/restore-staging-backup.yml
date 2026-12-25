@@ -86,15 +86,26 @@ jobs:
             --volume "$PWD/restore-input:/restore:ro" \
             supabase/postgres:17.12.0.012 \
             postgres -c config_file=/etc/postgresql/postgresql.conf
-          for attempt in $(seq 1 60); do
-            if docker exec codefest-restore-target pg_isready -U supabase_admin -d postgres >/dev/null 2>&1; then
-              echo "Disposable Supabase-compatible PostgreSQL is ready."
-              exit 0
+          stable_checks=0
+          for attempt in $(seq 1 90); do
+            # The image entrypoint may briefly start a socket-only initialization
+            # server. Require TCP readiness and a successful SQL query against
+            # the final server on three consecutive checks before continuing.
+            if docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
+              psql -h 127.0.0.1 -U supabase_admin -d postgres -X -A -t -v ON_ERROR_STOP=1 \
+              -c "SELECT 1" 2>/dev/null | grep -qx "1"; then
+              stable_checks=$((stable_checks + 1))
+              if [[ "$stable_checks" -ge 3 ]]; then
+                echo "Final disposable Supabase-compatible PostgreSQL server is stable and accepting SQL over TCP."
+                exit 0
+              fi
+            else
+              stable_checks=0
             fi
             sleep 2
           done
           docker logs codefest-restore-target
-          echo "Disposable restore database did not become ready." >&2
+          echo "Disposable restore database did not become stably ready." >&2
           exit 1
 
       - name: Restore dump into the isolated database
@@ -102,7 +113,7 @@ jobs:
         run: |
           set -euo pipefail
           docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
-            psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 \
+            psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 \
             -c "CREATE DATABASE codefest_restore_rehearsal;"
           docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
             pg_restore --single-transaction --exit-on-error --no-owner --no-acl \
