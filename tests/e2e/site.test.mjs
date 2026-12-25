@@ -240,6 +240,9 @@ test('register, edit, withdraw and return, without seeing anyone else', async ()
   await ada.getByRole('button', { name: 'Withdraw my registration' }).click();
   await status(ada, 'Your registration is withdrawn');
   await ada.getByText('Your earlier registration was withdrawn.').waitFor();
+  await ada.getByLabel('Date of birth').fill('2000-01-01');
+  await ada.getByRole('button', { name: 'Continue' }).click();
+  await ada.getByLabel('Display name').waitFor();
   await register(ada, 'Ada Moyo');
   assert.equal(profiles(), before);
   assert.deepEqual(problems, []);
