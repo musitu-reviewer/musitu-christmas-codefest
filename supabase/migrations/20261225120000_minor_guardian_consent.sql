@@ -210,7 +210,8 @@ begin
   if not found then perform private.fail('guardian_request_not_pending'); end if;
   insert into private.guardian_consent_events(consent_id,event_type,actor_type,metadata)
    values(c.id,'contact_verified','guardian',jsonb_build_object('status',c.status,'email_ownership_verified',true,
-     'authority_confirmed',true,'participation_consent_given',true,'privacy_notice_acknowledged',true));
+     'authority_confirmed',true,'participation_consent_given',true,'privacy_notice_acknowledged',true,
+     'publicity_photo',c.publicity_photo,'publicity_video',c.publicity_video,'publicity_marketing',c.publicity_marketing));
   return jsonb_build_object('request_id',c.id,'status',c.status,'next_step','independent_human_guardianship_review');
 end $function$;
 
