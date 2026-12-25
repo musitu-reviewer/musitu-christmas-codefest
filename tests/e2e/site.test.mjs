@@ -1,0 +1,201 @@
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { statSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { AxeBuilder } from '@axe-core/playwright';
+import { gateway } from './gateway.mjs';
+import { sql, window } from '../db/helpers.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = new URL('../..', import.meta.url);
+const PORT = 8799;
+const build = (env) => execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: root, env: { ...process.env, ...env } });
+const PAGES = ['404.html', 'index.html', 'rules.html', 'faq.html', 'privacy.html', 'terms.html', 'conduct.html', 'app.html'];
+
+let browser, server;
+const problems = [];
+
+before(async () => {
+  window('building');
+  build({ SUPABASE_URL: `http://127.0.0.1:${PORT}`, SUPABASE_ANON_KEY: 'test-anon' });
+  server = await gateway(PORT);
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+async function visitor(width = 1280) {
+  const context = await browser.newContext({ viewport: { width, height: 800 } });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) problems.push(m.text()); });
+  page.on('dialog', (d) => d.accept());
+  return page;
+}
+
+/** WCAG contrast of every visible piece of text, plus unlabelled controls and overflow. */
+const audit = (page) => page.evaluate(() => {
+  const rgb = (c) => c.match(/[\d.]+/g).map(Number);
+  const lum = ([r, g, b]) => [r, g, b].map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    .reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const background = (el) => {
+    for (; el; el = el.parentElement) {
+      const c = rgb(getComputedStyle(el).backgroundColor);
+      if (c[3] !== 0) return c;
+    }
+    return [255, 255, 255];
+  };
+  const faint = [];
+  for (const el of document.querySelectorAll('body *')) {
+    const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!own || el.closest('.sr, .skip, option') || !el.checkVisibility()) continue;
+    const s = getComputedStyle(el);
+    const [a, b] = [lum(rgb(s.color)), lum(background(el))].sort((x, y) => y - x);
+    const ratio = (a + 0.05) / (b + 0.05);
+    const large = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && Number(s.fontWeight) >= 700);
+    if (ratio < (large ? 3 : 4.5)) faint.push(`${el.tagName} "${el.textContent.trim().slice(0, 30)}" ${ratio.toFixed(2)}`);
+  }
+  return {
+    faint,
+    unlabelled: [...document.querySelectorAll('input, select, textarea')].filter((c) => !c.labels.length).map((c) => c.name),
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    h1: document.querySelectorAll('h1').length,
+    lang: document.documentElement.lang,
+    noAlt: document.querySelectorAll('img:not([alt])').length,
+  };
+});
+const clean = { faint: [], unlabelled: [], overflow: 0, h1: 1, lang: 'en', noAlt: 0 };
+
+test('every page fits small phones to desktops with readable text and working links', async () => {
+  for (const width of [320, 768, 1280]) {
+    const page = await visitor(width);
+    for (const file of PAGES) {
+      await page.goto(`${server.origin}/${file}`, { waitUntil: 'networkidle' });
+      assert.deepEqual(await audit(page), clean, `${file} at ${width}px`);
+      for (const href of await page.$$eval('a[href]', (as) => as.map((a) => a.getAttribute('href')))) {
+        if (/^(mailto:|https:)/.test(href)) continue;
+        const [target, anchor] = href.split('#');
+        const html = readFileSync(new URL(`dist/${target || file}`, root), 'utf8');
+        if (anchor) assert.ok(html.includes(`id="${anchor}"`), `${file}: ${href}`);
+      }
+    }
+    await page.context().close();
+  }
+});
+
+/** Automated WCAG 2.x A/AA rules. Automation cannot replace a screen-reader check. */
+const axe = async (page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze())
+  .violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`);
+
+test('axe finds no WCAG A or AA violations on any page', async () => {
+  const page = await visitor(390);
+  for (const file of PAGES) {
+    await page.goto(`${server.origin}/${file}`, { waitUntil: 'networkidle' });
+    assert.deepEqual(await axe(page), [], file);
+  }
+  await page.context().close();
+});
+
+test('the skip link is the first thing a keyboard reaches', async () => {
+  const page = await visitor();
+  await page.goto(`${server.origin}/index.html`);
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Skip to content');
+  await page.context().close();
+});
+
+test('the landing page needs no script and stays small', () => {
+  assert.doesNotMatch(readFileSync(new URL('dist/index.html', root), 'utf8'), /<script/);
+  const bytes = ['index.html', 'styles.css', 'favicon.svg'].reduce((n, f) => n + statSync(new URL(`dist/${f}`, root)).size, 0);
+  console.log(`# landing page weight before compression: ${bytes} bytes`);
+  assert.ok(bytes < 40_000, String(bytes));
+});
+
+async function signIn(provider, width = 390) {
+  const page = await visitor(width);
+  await page.goto(`${server.origin}/app.html`);
+  await page.getByRole('button', { name: `Continue with ${provider}` }).click();
+  await page.getByText(`${provider.toLowerCase()}-user@example.test`).waitFor();
+  return page;
+}
+const status = (page, text) => page.locator('#status').filter({ hasText: text }).waitFor();
+async function register(page, name) {
+  await page.getByLabel('Display name').fill(name);
+  await page.getByLabel(/I agree to the/).check();
+  await page.getByRole('button', { name: 'Register', exact: true }).click();
+  await status(page, 'You are registered');
+}
+const profiles = () => sql('select count(*) from public.profiles');
+
+test('Google and GitHub sign-in complete the PKCE exchange', async () => {
+  for (const provider of ['Google', 'GitHub']) {
+    const page = await signIn(provider);
+    assert.equal(new URL(page.url()).search, '', 'the code is removed from the address bar');
+    await page.context().close();
+  }
+});
+
+test('a cancelled sign-in is explained and can be retried', async () => {
+  const page = await visitor();
+  await page.goto(`${server.origin}/app.html?error=access_denied`);
+  await status(page, 'Sign-in was cancelled.');
+  await page.getByRole('button', { name: 'Continue with Google' }).waitFor();
+  await page.context().close();
+});
+
+test('register, edit, withdraw and return, without seeing anyone else', async () => {
+  const ada = await signIn('Google');
+  await ada.getByLabel('Display name').fill('see www.bad');
+  await ada.getByLabel(/I agree to the/).check();
+  await ada.getByRole('button', { name: 'Register', exact: true }).click();
+  await status(ada, 'no links, web addresses');
+  assert.equal(await ada.getByLabel('Display name').inputValue(), 'see www.bad', 'typed text survives an error');
+
+  const hostile = '<img src=x onerror="window.pwned=1">';
+  await ada.getByLabel('Display name').fill(hostile);
+  await ada.getByRole('button', { name: 'Register', exact: true }).click();
+  await status(ada, 'no links, web addresses');
+  assert.equal(await ada.evaluate(() => window.pwned), undefined);
+
+  await register(ada, 'Ada Moyo');
+  await ada.getByText('Registered as Ada Moyo').waitFor();
+  await ada.getByText('Team tools and project submission are not open yet.').waitFor();
+  assert.deepEqual(await audit(ada), clean, 'signed-in dashboard');
+  assert.deepEqual(await axe(ada), [], 'signed-in dashboard');
+
+  await ada.getByLabel('Track preference').selectOption('ai-for-africa');
+  await ada.getByLabel('Country (optional)').fill('Zimbabwe');
+  await ada.getByRole('button', { name: 'Save profile' }).click();
+  await status(ada, 'Profile saved');
+  await ada.reload();
+  await ada.getByText('Registered as Ada Moyo').waitFor();
+  assert.equal(await ada.getByLabel('Track preference').inputValue(), 'ai-for-africa');
+  assert.equal(await ada.getByLabel('Country (optional)').inputValue(), 'Zimbabwe');
+
+  const eve = await signIn('GitHub');
+  await register(eve, 'Eve');
+  assert.doesNotMatch(await eve.locator('body').innerText(), /Ada Moyo|google-user|Zimbabwe/);
+
+  const before = profiles();
+  await ada.getByRole('button', { name: 'Sign out' }).click();
+  await ada.getByRole('button', { name: 'Continue with Google' }).waitFor();
+  assert.equal(await ada.evaluate(() => localStorage.getItem('codefest.session')), null);
+  await ada.getByRole('button', { name: 'Continue with Google' }).click();
+  await ada.getByText('Registered as Ada Moyo').waitFor();
+  assert.equal(profiles(), before, 'signing in again reaches the same registration');
+
+  await ada.getByRole('button', { name: 'Withdraw my registration' }).click();
+  await status(ada, 'Your registration is withdrawn');
+  await ada.getByText('Your earlier registration was withdrawn.').waitFor();
+  await register(ada, 'Ada Moyo');
+  assert.equal(profiles(), before);
+  assert.deepEqual(problems, []);
+});
+
+test('a site with no sign-in service says so and offers no fake form', async () => {
+  build({ SUPABASE_URL: '', SUPABASE_ANON_KEY: '' });
+  const page = await visitor();
+  await page.goto(`${server.origin}/app.html`);
+  await page.getByRole('heading', { name: 'Registration is not open yet' }).waitFor();
+  assert.equal(await page.locator('#app input').count(), 0);
+});

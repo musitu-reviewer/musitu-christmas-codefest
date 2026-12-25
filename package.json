@@ -1,0 +1,27 @@
+{
+  "name": "musitu-christmas-codefest",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:db": "bash scripts/test-db.sh",
+    "test:e2e": "bash scripts/test-db.sh tests/e2e/*.test.mjs",
+    "test": "npm run test:unit && npm run test:db && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "playwright": "1.63.0",
+    "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "@supabase/auth-js": "2.121.0"
+  }
+}
