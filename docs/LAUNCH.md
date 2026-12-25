@@ -14,7 +14,7 @@ Event: 2–12 January 2027 · Africa/Harare (UTC+2). Organiser-approved mileston
 - The deployment workflow configures SHA-256 Git object format before checkout and deploys the `staging` Pages branch only. The Pages production branch is `main`; no production deployment was performed.
 - Google and GitHub OAuth, sign-in/sign-out, account recovery, cancelled-login retry, registration/profile lifecycle and Android/accessibility/responsive checks were reported passed by the organiser on 2026-12-25; these are user-reported manual results, not independently observed by CI.
 - The previous Supabase project `musitu-christmas-codefest` (`aljommjuvlpohowpmuuh`) remains untouched as the production candidate. It has only the first two migrations applied; do not treat it as staging or migrate it without a separate production approval and backup.
-- Backup/restore rehearsal, rollback rehearsal and custom-domain attachment remain incomplete. OAuth and device/accessibility checks are user-reported passed.
+- Encrypted staging backup and isolated restore rehearsal passed on 2026-12-25 (GitHub Actions run #8, commit `006a25ac8af80476e7b654533d26cf381e289c6486abced2fe4c66b33754d6f6`). The archive decrypted, restored into a disposable PostgreSQL 17.12.0.012 container, and matched staging for public schema, constraints, RLS, policies and public-table row counts/content fingerprints; required tables and `registration_open = false` were verified. The disposable target and plaintext files were removed. This does not yet satisfy the separate hosted spare-Supabase-project restore check below. Rollback rehearsal and custom-domain attachment remain incomplete. OAuth and device/accessibility checks are user-reported passed.
 - The privacy policy, terms and code of conduct remain drafts. Qualified Zimbabwean legal approval has not been obtained.
 - Registration remains closed in staging and production. Do not open it or deploy production until all release gates are satisfied.
 
@@ -85,7 +85,7 @@ Record each result with date, tester, environment and commit SHA.
 - [ ] Confirm registration remains closed in both staging and production.
 - [ ] Manual keyboard-only and screen-reader checks; 200% zoom; physical low-end Android and small-screen checks.
 - [ ] Review Supabase security advisors and document intentional SECURITY DEFINER RPC implementations and their private-schema/authentication safeguards.
-- [ ] Restore a staging database backup into a spare project and record the result.
+- [ ] Restore a staging database backup into a separate spare Supabase project and record the result. The disposable PostgreSQL-container rehearsal passed (run #8), but it does not verify hosted-project configuration, Auth/storage services or project-level settings.
 - [ ] Redeploy the previous website build and record the rollback rehearsal.
 - [ ] Confirm retention/deletion procedure, exceptions and deletion evidence with legal counsel before collecting participant records.
 
@@ -110,7 +110,7 @@ Set it to `false` immediately to close registration again. The current registrat
 
 - Protect `main` with a ruleset: require pull requests, prohibit direct/force pushes and require `database`, `web`, `codeql` and `secrets` checks. Main branch protection is not yet configured; configure it in GitHub settings.
 - Before production deploy: verify CI, take a database backup, apply only committed migrations, deploy the tested commit, and run smoke tests.
-- Roll back the website by redeploying the previous build. Do not reverse migrations; fix forward or restore a verified backup.
+- Roll back the website by redeploying a previously successful build to the staging preview branch and verify smoke tests. The current history has only one successful Pages deployment (run #5, commit `1646ceba5dc9d76b7bd5fcc5f3e4a2329734b14412768daafdb66d942a93fa35`); earlier attempts failed before deployment, so a genuine previous-build rollback has not yet been demonstrated. Manual staging deployments now accept an explicit `target_ref` to support a controlled rehearsal. Do not reverse migrations; fix forward or restore a verified backup.
 
 
 ## 8. GitHub-managed encrypted staging backups
