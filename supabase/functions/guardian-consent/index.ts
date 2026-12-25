@@ -58,8 +58,9 @@ Deno.serve(async(req:Request)=>{
    let projectRef:string|undefined;
    try {
     const host=new URL(url).hostname;
-    const match=host.match(/^([a-z0-9]{20})\\.supabase\\.co$/);
-    projectRef=match?.[1];
+    const suffix=".supabase.co";
+    const candidate=host.endsWith(suffix)?host.slice(0,-suffix.length):"";
+    if(/^[a-z0-9]{20}$/.test(candidate))projectRef=candidate;
    } catch { projectRef=undefined; }
    if(!guardianRequestGate({
     projectRef,
