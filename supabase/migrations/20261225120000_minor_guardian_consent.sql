@@ -192,7 +192,7 @@ begin
   return jsonb_build_object('request_id',request_id,'expires_at',expiry,'status','guardian_consent_pending');
 end $$;
 
-create or replace function private.guardian_confirm_contact(p_token text,p_authority_confirmed boolean,p_participation_consent boolean,p_privacy_notice_acknowledged boolean)
+create or replace function private.guardian_confirm_contact(p_token text,p_authority_confirmed boolean,p_participation_consent boolean,p_privacy_notice_acknowledged boolean,p_photo boolean,p_video boolean,p_marketing boolean)
 returns jsonb language plpgsql security definer set search_path='' as $
 declare tok private.guardian_consent_tokens; c private.guardian_consents;
 begin
@@ -205,7 +205,8 @@ begin
     then perform private.fail('verification_token_expired_or_used'); end if;
   update private.guardian_consent_tokens set consumed_at=now() where token_hash=tok.token_hash;
   update private.guardian_consents set status='guardian_verification_required',guardian_authority_confirmed=true,
-    participation_consent_given=true,privacy_notice_acknowledged=true,guardian_contact_verified_at=now(),updated_at=now()
+    participation_consent_given=true,privacy_notice_acknowledged=true,publicity_photo=coalesce(p_photo,false),
+    publicity_video=coalesce(p_video,false),publicity_marketing=coalesce(p_marketing,false),guardian_contact_verified_at=now(),updated_at=now()
    where id=tok.consent_id and status='guardian_consent_pending' returning * into c;
   if not found then perform private.fail('guardian_request_not_pending'); end if;
   insert into private.guardian_consent_events(consent_id,event_type,actor_type,metadata)
@@ -451,8 +452,8 @@ create or replace function public.guardian_consent_review(
 ) returns void language sql security definer set search_path='' as $$
  select private.guardian_consent_review(p_consent_id,p_decision,p_method,p_notes,p_reviewer_id);
 $$;
-create or replace function public.guardian_confirm_contact(p_token text,p_authority_confirmed boolean,p_participation_consent boolean,p_privacy_notice_acknowledged boolean)
-returns jsonb language sql security definer set search_path='' as $function$ select private.guardian_confirm_contact(p_token,p_authority_confirmed,p_participation_consent,p_privacy_notice_acknowledged); $function$;
+create or replace function public.guardian_confirm_contact(p_token text,p_authority_confirmed boolean,p_participation_consent boolean,p_privacy_notice_acknowledged boolean,p_photo boolean,p_video boolean,p_marketing boolean)
+returns jsonb language sql security definer set search_path='' as $function$ select private.guardian_confirm_contact(p_token,p_authority_confirmed,p_participation_consent,p_privacy_notice_acknowledged,p_photo,p_video,p_marketing); $function$;
 create or replace function public.guardian_withdrawal_start(p_id uuid,p_email text,p_token text,p_rate_key text)
 returns jsonb language sql security definer set search_path='' as $$ select private.guardian_withdrawal_start(p_id,p_email,p_token,p_rate_key); $$;
 create or replace function public.guardian_confirm_withdrawal(p_token text)
@@ -464,13 +465,13 @@ returns jsonb language sql security definer set search_path='' as $$ select priv
 
 revoke execute on function private.guardian_rate_limit_hit(text),
  private.guardian_consent_start(text,date,text,text,text,text,boolean,boolean,boolean,text,text,boolean,boolean,boolean,text,text),
- private.guardian_confirm_contact(text,boolean,boolean,boolean),private.guardian_consent_review(uuid,text,text,text,uuid),
+ private.guardian_confirm_contact(text,boolean,boolean,boolean,boolean,boolean,boolean),private.guardian_consent_review(uuid,text,text,text,uuid),
  private.guardian_withdrawal_start(uuid,text,text,text),private.guardian_confirm_withdrawal(text),
  private.guardian_publicity_start(uuid,text,text,text),private.guardian_confirm_publicity(text,boolean,boolean,boolean),
  private.assert_team_members_eligible(uuid[]) from public,anon,authenticated,service_role;
 grant execute on function private.guardian_rate_limit_hit(text),
  private.guardian_consent_start(text,date,text,text,text,text,boolean,boolean,boolean,text,text,boolean,boolean,boolean,text,text),
- private.guardian_confirm_contact(text,boolean,boolean,boolean),private.guardian_withdrawal_start(uuid,text,text,text),
+ private.guardian_confirm_contact(text,boolean,boolean,boolean,boolean,boolean,boolean),private.guardian_withdrawal_start(uuid,text,text,text),
  private.guardian_confirm_withdrawal(text),private.guardian_publicity_start(uuid,text,text,text),
  private.guardian_confirm_publicity(text,boolean,boolean,boolean) to service_role;
 grant execute on function private.guardian_consent_review(uuid,text,text,text,uuid) to postgres;
@@ -482,14 +483,14 @@ revoke execute on function public.register(text,text,text,text,boolean,boolean,d
  public.get_my_dashboard(),
  public.guardian_consent_review(uuid,text,text,text,uuid),
  public.guardian_consent_start(text,date,text,text,text,text,boolean,boolean,boolean,text,text,boolean,boolean,boolean,text,text),
- public.guardian_confirm_contact(text,boolean,boolean,boolean),public.guardian_withdrawal_start(uuid,text,text,text),
+ public.guardian_confirm_contact(text,boolean,boolean,boolean,boolean,boolean,boolean),public.guardian_withdrawal_start(uuid,text,text,text),
  public.guardian_confirm_withdrawal(text),public.guardian_publicity_start(uuid,text,text,text),
  public.guardian_confirm_publicity(text,boolean,boolean,boolean) from public,anon,authenticated,service_role;
 grant execute on function public.register(text,text,text,text,boolean,boolean,date,boolean,text,text),
  public.get_my_dashboard() to authenticated;
 grant execute on function
  public.guardian_consent_start(text,date,text,text,text,text,boolean,boolean,boolean,text,text,boolean,boolean,boolean,text,text),
- public.guardian_confirm_contact(text,boolean,boolean,boolean),public.guardian_withdrawal_start(uuid,text,text,text),
+ public.guardian_confirm_contact(text,boolean,boolean,boolean,boolean,boolean,boolean),public.guardian_withdrawal_start(uuid,text,text,text),
  public.guardian_confirm_withdrawal(text),public.guardian_publicity_start(uuid,text,text,text),
  public.guardian_confirm_publicity(text,boolean,boolean,boolean) to service_role;
 
@@ -504,7 +505,7 @@ comment on table private.participant_eligibility is 'Private age/eligibility fac
 -- Never expose raw token operations to browser roles.
 revoke execute on function
  public.guardian_consent_start(text,date,text,text,text,text,boolean,boolean,boolean,text,text,boolean,boolean,boolean,text,text),
- public.guardian_confirm_contact(text,boolean,boolean,boolean),
+ public.guardian_confirm_contact(text,boolean,boolean,boolean,boolean,boolean,boolean),
  public.guardian_withdrawal_start(uuid,text,text,text),
  public.guardian_confirm_withdrawal(text),
  public.guardian_publicity_start(uuid,text,text,text),
@@ -513,7 +514,7 @@ revoke execute on function
 grant execute on function
  public.guardian_consent_review(uuid,text,text,text,uuid),
  public.guardian_consent_start(text,date,text,text,text,text,boolean,boolean,boolean,text,text,boolean,boolean,boolean,text,text),
- public.guardian_confirm_contact(text,boolean,boolean,boolean),
+ public.guardian_confirm_contact(text,boolean,boolean,boolean,boolean,boolean,boolean),
  public.guardian_withdrawal_start(uuid,text,text,text),
  public.guardian_confirm_withdrawal(text),
  public.guardian_publicity_start(uuid,text,text,text),
