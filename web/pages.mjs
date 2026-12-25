@@ -51,7 +51,7 @@ ${body}
 `;
 }
 
-const draft = '<p class="notice" role="note"><strong>Draft.</strong> This text is awaiting organiser and legal review and may change before registration opens.</p>';
+const draft = '<p class="notice" role="note"><strong>Draft.</strong> This text is awaiting final internal organiser review and may change before registration opens.</p>';
 
 const rubric = (event) => `<table><caption>Judging criteria</caption>
 <thead><tr><th scope="col">Criterion</th><th scope="col">Weight</th></tr></thead>
