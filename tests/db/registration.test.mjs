@@ -89,7 +89,7 @@ test('registration requires an affirmative age attestation and records its times
   const u = newUser();
   fails(() => as(u.id, `select public.register('Ada', '', 'solo', '', false, false, ${q(TERMS)})`), 'age_attestation_required');
   as(u.id, `select public.register('Ada', '', 'solo', '', false, true, ${q(TERMS)})`);
-  assert.match(field(u.id, 'age_attested_at'), /^\\d{4}-\\d{2}-\\d{2}/);
+  assert.match(field(u.id, 'age_attested_at'), /^\d{4}-\d{2}-\d{2}/);
 });
 
 test('a second registration is refused and changes nothing', () => {
