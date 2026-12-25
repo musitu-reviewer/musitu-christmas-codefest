@@ -1,9 +1,6 @@
 import test,{before} from 'node:test';
-import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {as,asAsync,sql,q,fails,newUser,participant,window,registerSql,TERMS} from './helpers.mjs';
-const seeded=JSON.parse(sql('select row_to_json(s) from public.event_settings s'));
-const event=JSON.parse(readFileSync(new URL('../../config/event.json',import.meta.url),'utf8'));
 before(()=>window('building'));
 const registerAs=(id,name,preference='solo')=>as(id,`select public.register(${q(name)},'',${q(preference)},'',false,true,date '2000-01-01',false,null,${q(TERMS)})`);
 const update=(id,{name='Ada',country='',preference='solo',track=''}={})=>as(id,`select public.update_profile(${q(name)},${q(country)},${q(preference)},${q(track)},false)`);
