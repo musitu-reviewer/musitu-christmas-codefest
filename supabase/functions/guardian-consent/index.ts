@@ -27,7 +27,7 @@ Deno.serve(async(req:Request)=>{
   if(body.action==="verify"){
    if(typeof body.token!=="string"||body.token.length!==64)return reply(400,{error:"invalid_verification_token"});
    if(body.authority_confirmed!==true||body.participation_consent!==true||body.privacy_notice_acknowledged!==true)return reply(400,{error:"guardian_consent_required"});
-   const {data,error}=await admin.rpc("guardian_confirm_contact",{p_token:body.token,p_authority_confirmed:true,p_participation_consent:true,p_privacy_notice_acknowledged:true});
+   const {data,error}=await admin.rpc("guardian_confirm_contact",{p_token:body.token,p_authority_confirmed:true,p_participation_consent:true,p_privacy_notice_acknowledged:true,p_photo:body.photo===true,p_video:body.video===true,p_marketing:body.marketing===true});
    if(error)throw error;
    return reply(200,{status:data?.status??"guardian_verification_required",next_step:"independent_human_guardianship_review"});
   }
