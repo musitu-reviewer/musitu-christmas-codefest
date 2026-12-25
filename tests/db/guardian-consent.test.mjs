@@ -38,3 +38,25 @@ test('client-supplied age booleans cannot bypass server-side guardian checks',()
 test('adult registration retains independent registration without guardian or minor assent',()=>{const u=newUser({email:'adult-regression@example.test'});as(u.id,`select public.register('Adult Builder','','solo','',false,true,date '1999-06-01',false,null,${q(TERMS)})`);assert.equal(sql(`select age_band from private.participant_eligibility where user_id=${q(u.id)}`),'adult');assert.equal(sql(`select count(*) from private.participant_assents where user_id=${q(u.id)}`),'0');});
 test('optional publicity permissions can be changed independently through a verified guardian token',()=>{const email='minor-publicity@example.test';const{req}=verified({email,t:token('s')});const t=token('t');sql(`select private.guardian_publicity_start(${q(req.request_id)},'guardian@example.test',${q(t)},${q(rateKey())})`);sql(`select private.guardian_confirm_publicity(${q(t)},false,true,false)`);assert.equal(sql(`select publicity_photo::text||','||publicity_video::text||','||publicity_marketing::text from private.guardian_consents where id=${q(req.request_id)}`),'false,true,false');});
 test('guardian event metadata contains no raw contact or birth-date fields',()=>{const email='minor-audit@example.test';const{req}=verified({email,t:token('u')});const meta=sql(`select string_agg(metadata::text,'') from private.guardian_consent_events where consent_id=${q(req.request_id)}`);assert.equal(meta.includes('guardian@example.test'),false);assert.equal(meta.includes('2010-05-12'),false);assert.ok(meta.includes('publicity_photo'));assert.ok(meta.includes('publicity_video'));assert.ok(meta.includes('publicity_marketing'));});
+
+
+test('guardian requests can be opened independently while participant registration stays closed',()=>{
+ const prior=JSON.parse(sql('select row_to_json(e) from public.event_settings e where id=true'));
+ try {
+  assert.equal(sql("select guardian_consent_requests_open::text from public.event_settings where id=true"),'false');
+  window('closed');
+  sql("update public.event_settings set registration_open=false,guardian_consent_requests_open=false where id=true");
+  fails(()=>start({email:'minor-closed-request@example.test',t:token('2')}),'registration_closed');
+  sql("update public.event_settings set guardian_consent_requests_open=true where id=true");
+  const req=start({email:'minor-open-request-only@example.test',t:token('3')});
+  assert.equal(req.status,'guardian_consent_pending');
+  assert.equal(sql(`select guardian_authority_confirmed::text||','||participation_consent_given::text||','||privacy_notice_acknowledged::text from private.guardian_consents where id=${q(req.request_id)}`),'false,false,false');
+  const adult=newUser({email:'adult-closed-registration@example.test'});
+  fails(()=>as(adult.id,`select public.register('Adult Builder','Zimbabwe','solo','agentic-ai',false,true,date '2000-01-01',false,null,${q(TERMS)})`),'registration_closed');
+  const minor=newUser({email:'minor-no-guardian-while-request-open@example.test'});
+  fails(()=>registerMinor(minor),'guardian_consent_required');
+  fails(()=>start({email:'under13-staging-gate@example.test',dob:'2015-01-01',t:token('4')}),'under13_ineligible');
+ } finally {
+  sql(`update public.event_settings set registration_open=${prior.registration_open},registration_opens_at=${q(prior.registration_opens_at)},registration_closes_at=${q(prior.registration_closes_at)},guardian_consent_requests_open=${prior.guardian_consent_requests_open??false} where id=true`);
+ }
+});
