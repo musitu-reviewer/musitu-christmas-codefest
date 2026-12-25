@@ -436,21 +436,21 @@ create or replace function public.guardian_consent_start(
  p_guardian_phone text,p_relationship text,p_authority_confirmed boolean,p_participation_consent boolean,
  p_privacy_notice_acknowledged boolean,p_consent_version text,p_privacy_version text,p_photo boolean,p_video boolean,
  p_marketing boolean,p_token text,p_rate_limit_key text
-) returns jsonb language sql security invoker set search_path='' as $$
+) returns jsonb language sql security definer set search_path='' as $$
  select private.guardian_consent_start(p_participant_email,p_participant_date_of_birth,p_guardian_name,p_guardian_email,
  p_guardian_phone,p_relationship,p_authority_confirmed,p_participation_consent,p_privacy_notice_acknowledged,
  p_consent_version,p_privacy_version,p_photo,p_video,p_marketing,p_token,p_rate_limit_key);
 $$;
 create or replace function public.guardian_confirm_contact(p_token text)
-returns jsonb language sql security invoker set search_path='' as $$ select private.guardian_confirm_contact(p_token); $$;
+returns jsonb language sql security definer set search_path='' as $$ select private.guardian_confirm_contact(p_token); $$;
 create or replace function public.guardian_withdrawal_start(p_id uuid,p_email text,p_token text,p_rate_key text)
-returns jsonb language sql security invoker set search_path='' as $$ select private.guardian_withdrawal_start(p_id,p_email,p_token,p_rate_key); $$;
+returns jsonb language sql security definer set search_path='' as $$ select private.guardian_withdrawal_start(p_id,p_email,p_token,p_rate_key); $$;
 create or replace function public.guardian_confirm_withdrawal(p_token text)
-returns jsonb language sql security invoker set search_path='' as $$ select private.guardian_confirm_withdrawal(p_token); $$;
+returns jsonb language sql security definer set search_path='' as $$ select private.guardian_confirm_withdrawal(p_token); $$;
 create or replace function public.guardian_publicity_start(p_id uuid,p_email text,p_token text,p_rate_key text)
-returns jsonb language sql security invoker set search_path='' as $$ select private.guardian_publicity_start(p_id,p_email,p_token,p_rate_key); $$;
+returns jsonb language sql security definer set search_path='' as $$ select private.guardian_publicity_start(p_id,p_email,p_token,p_rate_key); $$;
 create or replace function public.guardian_confirm_publicity(p_token text,p_photo boolean,p_video boolean,p_marketing boolean)
-returns jsonb language sql security invoker set search_path='' as $$ select private.guardian_confirm_publicity(p_token,p_photo,p_video,p_marketing); $$;
+returns jsonb language sql security definer set search_path='' as $$ select private.guardian_confirm_publicity(p_token,p_photo,p_video,p_marketing); $$;
 
 revoke execute on function private.guardian_rate_limit_hit(text),
  private.guardian_consent_start(text,date,text,text,text,text,boolean,boolean,boolean,text,text,boolean,boolean,boolean,text,text),
@@ -486,3 +486,24 @@ comment on table private.guardian_consents is 'Restricted guardian consent; neve
 comment on table private.guardian_consent_events is 'Restricted state audit; metadata must not contain DOB, contact details, tokens or ID documents.';
 comment on table private.guardian_consent_tokens is 'Stores token hashes only; tokens are purpose-bound, expiring and single-use.';
 comment on table private.participant_eligibility is 'Private age/eligibility facts; DOB is never included in public profiles or dashboard payloads.';
+
+
+-- Guardian endpoints are server-only. A trusted Edge Function generates tokens,
+-- sends messages and invokes these wrappers with the service-role credential.
+-- Never expose raw token operations to browser roles.
+revoke execute on function
+ public.guardian_consent_start(text,date,text,text,text,text,boolean,boolean,boolean,text,text,boolean,boolean,boolean,text,text),
+ public.guardian_confirm_contact(text),
+ public.guardian_withdrawal_start(uuid,text,text,text),
+ public.guardian_confirm_withdrawal(text),
+ public.guardian_publicity_start(uuid,text,text,text),
+ public.guardian_confirm_publicity(text,boolean,boolean,boolean)
+ from public,anon,authenticated,service_role;
+grant execute on function
+ public.guardian_consent_start(text,date,text,text,text,text,boolean,boolean,boolean,text,text,boolean,boolean,boolean,text,text),
+ public.guardian_confirm_contact(text),
+ public.guardian_withdrawal_start(uuid,text,text,text),
+ public.guardian_confirm_withdrawal(text),
+ public.guardian_publicity_start(uuid,text,text,text),
+ public.guardian_confirm_publicity(text,boolean,boolean,boolean)
+ to service_role;
