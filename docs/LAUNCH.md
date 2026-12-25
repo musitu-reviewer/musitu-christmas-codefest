@@ -12,9 +12,9 @@ Event: 2–12 January 2027 · Africa/Harare (UTC+2). Organiser-approved mileston
 - Staging URL: https://staging.musitu-christmas-codefest.pages.dev
 - Deployment-specific URL: https://725a5a4f.musitu-christmas-codefest.pages.dev
 - The deployment workflow configures SHA-256 Git object format before checkout and deploys the `staging` Pages branch only. The Pages production branch is `main`; no production deployment was performed.
-- Staging OAuth provider credentials and URL configuration are not yet configured or tested.
+- Google and GitHub OAuth, sign-in/sign-out, account recovery, cancelled-login retry, registration/profile lifecycle and Android/accessibility/responsive checks were reported passed by the organiser on 2026-12-25; these are user-reported manual results, not independently observed by CI.
 - The previous Supabase project `musitu-christmas-codefest` (`aljommjuvlpohowpmuuh`) remains untouched as the production candidate. It has only the first two migrations applied; do not treat it as staging or migrate it without a separate production approval and backup.
-- Google/GitHub OAuth, physical-device acceptance, backup/restore rehearsal, rollback rehearsal and custom-domain attachment remain incomplete.
+- Backup/restore rehearsal, rollback rehearsal and custom-domain attachment remain incomplete. OAuth and device/accessibility checks are user-reported passed.
 - The privacy policy, terms and code of conduct remain drafts. Qualified Zimbabwean legal approval has not been obtained.
 - Registration remains closed in staging and production. Do not open it or deploy production until all release gates are satisfied.
 
@@ -111,3 +111,16 @@ Set it to `false` immediately to close registration again. The current registrat
 - Protect `main` with a ruleset: require pull requests, prohibit direct/force pushes and require `database`, `web`, `codeql` and `secrets` checks. Main branch protection is not yet configured; configure it in GitHub settings.
 - Before production deploy: verify CI, take a database backup, apply only committed migrations, deploy the tested commit, and run smoke tests.
 - Roll back the website by redeploying the previous build. Do not reverse migrations; fix forward or restore a verified backup.
+
+
+## 8. GitHub-managed encrypted staging backups
+
+The repository includes `.github/workflows/backup-staging-db.yml`. It can be run manually from Actions and is scheduled nightly at 02:30 UTC. It creates a PostgreSQL 17 custom-format dump of the staging database, validates that PostgreSQL can read the archive directory, encrypts the dump with age, and uploads only the encrypted archive plus a non-sensitive manifest as a 30-day GitHub Actions artifact. The plaintext dump is deleted before upload. Before connecting, the workflow validates the PostgreSQL URI scheme, TLS requirement, and exact Codefest staging project identity. It accepts either the direct staging endpoint (`db.xsafidbgrjkkxwzddysc.supabase.co`, database user `postgres`) or a Supabase pooler endpoint with the project-qualified username (`postgres.xsafidbgrjkkxwzddysc`). Any other endpoint is rejected. This workflow does not target the production-candidate project.
+
+One-time GitHub configuration (Settings → Secrets and variables → Actions):
+
+1. Add repository secret `CODEFEST_STAGING_DATABASE_URL` containing the staging project's PostgreSQL connection URI. Use the direct endpoint or pooler endpoint and ensure `sslmode=require` (or stronger) is present. The workflow validates the project identity before connecting. Do not use the publishable key or service-role API key.
+2. Generate an age key pair in a trusted local terminal with `age-keygen`. Keep the generated private identity offline in a secure password manager or encrypted vault. Add the corresponding public recipient (the `age1...` value) as repository Actions variable `CODEFEST_BACKUP_AGE_RECIPIENT`.
+3. Do not put the private age identity, database password or connection URI in the repository, workflow logs, issue comments or chat.
+
+The workflow skips safely if either required setting is missing. A successful encrypted backup and its checksum/manifest do not by themselves prove a restore. The restore rehearsal remains an explicit release gate and must use a separate disposable Supabase project, never the production candidate. GitHub Actions artifacts are encrypted before upload; access to repository Actions artifacts should still be restricted to trusted maintainers.
