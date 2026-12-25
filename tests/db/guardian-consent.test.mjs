@@ -76,9 +76,9 @@ test('review queue is not callable by anon or authenticated and is available to 
 
 test('expired unverified guardian requests are retired and can be resubmitted',()=>{
  const email='minor-expired-resubmit@example.test';
- const first=start({email,t:token('z')});
+ const first=start({email,t:token('Z')});
  sql(`update private.guardian_consent_tokens set expires_at=now()-interval '1 second' where consent_id=${q(first.request_id)} and purpose='contact'`);
- const second=start({email,t:token('y')});
+ const second=start({email,t:token('Y')});
  assert.notEqual(second.request_id,first.request_id);
  assert.equal(sql(`select status from private.guardian_consents where id=${q(first.request_id)}`),'guardian_consent_expired');
  assert.equal(sql(`select count(*) from private.guardian_consent_events where consent_id=${q(first.request_id)} and event_type='consent_expired'`),'1');
