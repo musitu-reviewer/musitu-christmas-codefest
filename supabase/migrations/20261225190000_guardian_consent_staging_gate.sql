@@ -29,8 +29,8 @@ begin
   age_years:=extract(year from age(today,p_participant_date_of_birth))::integer;
   if age_years<13 then perform private.fail('under13_ineligible'); end if;
   if age_years>17 then perform private.fail('guardian_consent_not_required'); end if;
-  if pe='' or pe !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$'
-     or ge='' or ge !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$' or pe=ge
+  if pe='' or pe !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
+     or ge='' or ge !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' or pe=ge
      then perform private.fail('invalid_guardian_contact'); end if;
   if char_length(btrim(coalesce(p_guardian_name,''))) not between 2 and 120
      or p_relationship not in ('parent','mother','father','legal_guardian')
