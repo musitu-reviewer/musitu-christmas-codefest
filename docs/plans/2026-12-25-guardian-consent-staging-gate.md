@@ -143,7 +143,7 @@ git commit -m "feat: restrict closed guardian requests to staging"
 
 **Files:**
 - Modify: `web/src/app.ts`
-- Test: existing `tests/e2e` Playwright harness; add `tests/e2e/guardian-staging-gate.test.mjs` if its current fixtures support authenticated participant sessions.
+- Modify: `tests/e2e/site.test.mjs` (existing Playwright suite and simulated Google/GitHub sign-in helper)
 
 **Interfaces:**
 - Consume `d.registration_open` and `d.settings.guardian_consent_requests_open` from the existing `get_my_dashboard` response.
@@ -152,7 +152,7 @@ git commit -m "feat: restrict closed guardian requests to staging"
 
 - [ ] **Step 1: Add focused failing browser tests**
 
-Using synthetic authenticated accounts and the existing test fixtures, verify:
+Using the existing `visitor`, `signIn`, `gateway`, and disposable database fixtures in `tests/e2e/site.test.mjs`, extend `signIn` with an optional date-of-birth argument and verify:
 
 1. With both controls false, the signed-in user sees the closed-registration screen and no guardian-request form.
 2. With registration closed and guardian requests enabled, a signed-in user can reach the eligibility route and the 13–17 path presents the guardian request form.
@@ -161,11 +161,11 @@ Using synthetic authenticated accounts and the existing test fixtures, verify:
 5. A minor with verified guardian consent does not see a usable registration form while normal registration remains closed.
 6. With normal registration open, existing adult and eligible minor flows remain unchanged.
 
-If the existing e2e fixtures cannot establish a signed-in participant session without external credentials, retain the build/type checks and document the browser test as blocked; do not substitute a claim of browser acceptance.
+The existing gateway simulates provider sign-in and routes dashboard/database calls to the real disposable PostgreSQL functions; use it for the browser tests without external OAuth credentials. The guardian email Edge Function itself remains outside this simulated gateway and is covered by the gate unit tests plus later staging email verification.
 
 - [ ] **Step 2: Verify the relevant failure**
 
-Run: `npm run test:e2e -- tests/e2e/guardian-staging-gate.test.mjs`
+Run: `bash scripts/test-db.sh tests/e2e/site.test.mjs`
 
 Expected: the new assertions fail because the frontend currently gates eligibility only on `registration_open` and sends adults directly to adult registration after date-of-birth entry.
 
@@ -177,9 +177,9 @@ When guardian consent has already been verified but normal registration remains 
 
 - [ ] **Step 4: Verify the focused pass**
 
-Run: `npm run test:e2e -- tests/e2e/guardian-staging-gate.test.mjs`
+Run: `bash scripts/test-db.sh tests/e2e/site.test.mjs`
 
-Expected: all runnable browser assertions pass. If the fixture limitation described in Step 1 applies, record the precise unavailable dependency and leave live browser acceptance pending.
+Expected: the complete existing site browser suite and the new guardian staging-gate assertions pass against the disposable database and simulated sign-in gateway.
 
 - [ ] **Step 5: Run full application checks**
 
@@ -190,7 +190,7 @@ Expected: all automated unit and database tests pass, type checking and linting 
 - [ ] **Step 6: Commit the passing deliverable**
 
 ```bash
-git add web/src/app.ts tests/e2e/guardian-staging-gate.test.mjs
+git add web/src/app.ts tests/e2e/site.test.mjs
 git commit -m "feat: expose staging guardian request route"
 ```
 
