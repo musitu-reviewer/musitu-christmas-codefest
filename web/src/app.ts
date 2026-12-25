@@ -94,9 +94,40 @@ function render(d:any){
  button('Withdraw my registration',async()=>{if(!confirm('Withdraw from the event?'))return;return run(rpc('withdraw_registration'),'Your registration is withdrawn.');},true)),leave);
 }
 async function refresh(){render(await rpc('get_my_dashboard'));}
+async function guardianFunction(action:string,body:Record<string,unknown>={},auth=true){
+ const s=auth?await session():null;
+ const headers:Record<string,string>={apikey:window.CODEFEST!.anonKey,'content-type':'application/json'};
+ if(s)headers.authorization='Bearer '+s.access_token;
+ const res=await fetch(window.CODEFEST!.supabaseUrl.replace(/\/$/,'')+'/functions/v1/guardian-consent',{method:'POST',headers,body:JSON.stringify({action,...body})});
+ const data=await res.json().catch(()=>({}));
+ if(!res.ok)throw new Error(data.error??'The request could not be processed.');
+ return data;
+}
+function reviewerPanel(){
+ root.replaceChildren(panel('Restricted safeguarding review',h('p',{},'Only accounts assigned the safeguarding_reviewer role in trusted app metadata can access this queue.'),
+ button('Load pending reviews',async()=>{
+  const result=await guardianFunction('queue');const items=result.items??[];const list=h('div',{});
+  if(!items.length)list.append(h('p',{},'No pending guardian reviews.'));
+  for(const item of items){
+   list.append(form('Record review',async data=>{
+    await guardianFunction('review',{consent_id:item.id,decision:text(data,'decision'),method:text(data,'method'),notes:text(data,'notes')});return 'Review recorded.';
+   },h('h3',{},'Guardian request'),h('p',{},'Participant: '+item.participant_email),h('p',{},'Guardian: '+item.guardian_name+' ('+item.guardian_email+')'),
+   h('p',{},'Relationship: '+item.relationship+'. Contact verified: '+item.guardian_contact_verified_at),
+   field('Decision',h('select',{name:'decision'},...options([['verified','Verify authority'],['rejected','Reject request']],''))),
+   field('Verification method',h('select',{name:'method'},...options([['guardian_callback','Guardian callback'],['independent_channel','Independent channel'],['guardian_visible_meeting','Guardian-visible meeting'],['trusted_institutional_reference','Trusted institutional reference']],''))),
+   field('Evidence and review notes (minimum 12 characters)',h('textarea',{name:'notes',required:true,minlength:12,maxlength:1000}))));
+  }
+  root.replaceChildren(panel('Pending guardian reviews',list),signOutRow());return 'Review queue loaded.';
+ })),signOutRow());
+}
 async function start(){
  if(!configured()){root.replaceChildren(panel('Registration is not open yet',h('p',{},'The sign-in service has not been connected. Email ',support(),'.')));return;}
- say('Loading…');await act(null,async()=>{
+  const guardianToken=new URLSearchParams(location.search).get('guardian_token');
+ if(guardianToken){
+  history.replaceState(null,'',location.pathname);
+  await act(null,async()=>{await guardianFunction('verify',{token:guardianToken},false);root.replaceChildren(panel('Guardian email verified',h('p',{},'Your contact email is verified. This does not establish guardianship authority. An independent organiser will review the request.')));return 'Contact verified.';});return;
+ }
+say('Loading…');await act(null,async()=>{
   try{await finishSignIn();}catch(e){signedOut();throw e;}
   if(!(await session())){signedOut();const [s]=await select('event_settings?select=registration_open,registration_opens_at,registration_closes_at');open=s.registration_open&&Date.now()>=Date.parse(s.registration_opens_at)&&Date.now()<=Date.parse(s.registration_closes_at);signedOut();say('');return;}
   try{tracks=(await select<{slug:string;name:string}>('tracks?select=slug,name&order=id')).map(t=>[t.slug,t.name]);await refresh();}
