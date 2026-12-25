@@ -53,10 +53,13 @@ declare
   request_id uuid;
   expired_id uuid;
   expiry timestamptz:=now()+interval '24 hours';
+  guardian_requests_open boolean:=false;
 begin
   select * into settings from public.event_settings where id=true;
-  if not found or not settings.registration_open or now()<settings.registration_opens_at or now()>settings.registration_closes_at
-    then perform private.fail('registration_closed'); end if;
+  if not found then perform private.fail('registration_closed'); end if;
+  guardian_requests_open:=coalesce((to_jsonb(settings)->>'guardian_consent_requests_open')::boolean,false);
+  if not ((settings.registration_open and now()>=settings.registration_opens_at and now()<=settings.registration_closes_at)
+      or guardian_requests_open) then perform private.fail('registration_closed'); end if;
   if p_participant_date_of_birth is null then perform private.fail('date_of_birth_required'); end if;
   age_years:=extract(year from age(today,p_participant_date_of_birth))::integer;
   if age_years<13 then perform private.fail('under13_ineligible'); end if;
