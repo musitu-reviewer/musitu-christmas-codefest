@@ -151,7 +151,7 @@ test('the landing page needs no script and stays small', () => {
   assert.ok(bytes < 40_000, String(bytes));
 });
 
-async function signIn(provider, width = 390, dob = '2000-01-01') {
+async function signIn(provider, width = 390, dob = '2000-01-01', expectedRoute = 'adult') {
   const page = await visitor(width);
   await page.goto(`${server.origin}/app.html`);
   await page.getByRole('button', { name: `Continue with ${provider}` }).click();
@@ -163,12 +163,10 @@ async function signIn(provider, width = 390, dob = '2000-01-01') {
   if (await page.getByLabel('Date of birth').count()) {
     await page.getByLabel('Date of birth').fill(dob);
     await page.getByRole('button', { name: 'Continue' }).click();
-    await Promise.any([
-      page.getByLabel('Display name').waitFor({ timeout: 10000 }),
-      page.getByLabel('Guardian full name').waitFor({ timeout: 10000 }),
-      page.getByText('Adult registration is not available.').waitFor({ timeout: 10000 }),
-      page.getByText(/under 13/).waitFor({ timeout: 10000 }),
-    ]);
+    if (expectedRoute === 'minor') await page.getByLabel('Guardian full name').waitFor();
+    else if (expectedRoute === 'adult-closed') await page.getByText('Adult registration is not available.').waitFor();
+    else if (expectedRoute === 'under13') await page.getByText(/under 13/).waitFor();
+    else await page.getByLabel('Display name').waitFor();
   }
   return page;
 }
@@ -302,19 +300,19 @@ test('guardian request staging switch exposes only the minor request route while
     await closed.context().close();
 
     sql('update public.event_settings set guardian_consent_requests_open=true where id=true');
-    const minor = await signIn('Google', 390, '2010-05-12');
+    const minor = await signIn('Google', 390, '2010-05-12', 'minor');
     await minor.getByRole('heading', { name: 'Parent or legal guardian consent' }).waitFor();
     await minor.getByLabel('Guardian full name').waitFor();
     await minor.getByLabel('Guardian email').waitFor();
     await minor.context().close();
 
-    const adult = await signIn('GitHub', 390, '2000-01-01');
+    const adult = await signIn('GitHub', 390, '2000-01-01', 'adult-closed');
     await status(adult, 'Adult registration is not available.');
     assert.equal(await adult.getByRole('heading', { name: 'Adult registration' }).count(), 0);
     assert.equal(await adult.getByLabel('Display name').count(), 0);
     await adult.context().close();
 
-    const under13 = await signIn('Google', 390, '2015-01-01');
+    const under13 = await signIn('Google', 390, '2015-01-01', 'under13');
     await status(under13, 'under 13');
     assert.equal(await under13.getByRole('heading', { name: 'Parent or legal guardian consent' }).count(), 0);
     await under13.context().close();
