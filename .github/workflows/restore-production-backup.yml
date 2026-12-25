@@ -210,12 +210,14 @@ jobs:
             -X -A -t -v ON_ERROR_STOP=1 \
             -c "SELECT (to_regclass('public.event_settings') IS NOT NULL)::int + (to_regclass('public.tracks') IS NOT NULL)::int + (to_regclass('public.profiles') IS NOT NULL)::int;")"
           [[ "$key_tables" == "3" ]] || { echo "One or more required Codefest application tables are missing." >&2; exit 1; }
-          registration_open="$(docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
+          source_registration_open="$(docker exec -e DATABASE_URL="$DATABASE_URL" codefest-restore-target \
+            sh -euc 'psql "$DATABASE_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT registration_open FROM public.event_settings WHERE id = true;"')"
+          restored_registration_open="$(docker exec -e PGPASSWORD="$RESTORE_PASSWORD" codefest-restore-target \
             psql "postgresql://supabase_admin:$RESTORE_PASSWORD@127.0.0.1:5432/codefest_restore_rehearsal" \
             -X -A -t -v ON_ERROR_STOP=1 \
             -c "SELECT registration_open FROM public.event_settings WHERE id = true;")"
-          [[ "$registration_open" == "f" ]] || { echo "Restored production registration flag is not false as expected." >&2; exit 1; }
-          echo "Schema, constraints, RLS, policies, public-table row counts/content fingerprints, required tables, and closed-registration setting all match production."
+          [[ "$source_registration_open" == "$restored_registration_open" ]] || { echo "Restored registration flag does not match production." >&2; exit 1; }
+          echo "Schema, constraints, RLS, policies, public-table row counts/content fingerprints, required tables, and registration state all match production."
 
       - name: Report restore rehearsal
         if: success()
