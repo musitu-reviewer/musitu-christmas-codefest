@@ -100,11 +100,11 @@ test('axe finds no WCAG A or AA violations on any page', async () => {
 test('approved age and retention rules are visible while legal copy remains marked draft', async () => {
   const page = await visitor(390);
   await page.goto(`${server.origin}/index.html`);
-  await page.getByText('Participants must be at least 18 years old on the date they register.').waitFor();
+  await page.getByText('Adults aged 18 or older may register independently. Young people aged 13–17 may participate only after an individual parent or legal guardian completes verified consent and the participant provides their own assent. Children under 13 are not eligible for this event.').waitFor();
   await page.getByText('International participation is allowed wherever lawful.').waitFor();
 
   await page.goto(`${server.origin}/terms.html`);
-  await page.getByText('You must be at least 18 years old on the date you register.').waitFor();
+  await page.getByText('Adults aged 18 or older may register independently. Participants aged 13–17 require verified consent from a parent or legal guardian and their own participant assent before registration is accepted. Children under 13 are not eligible.').waitFor();
   await page.getByText('Draft.').waitFor();
 
   await page.goto(`${server.origin}/privacy.html`);
@@ -132,13 +132,15 @@ async function signIn(provider, width = 390) {
   const page = await visitor(width);
   await page.goto(`${server.origin}/app.html`);
   await page.getByRole('button', { name: `Continue with ${provider}` }).click();
-  await page.getByText(`${provider.toLowerCase()}-user@example.test`).waitFor();
+  await page.getByLabel('Date of birth').fill('2000-01-01');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Display name').waitFor();
   return page;
 }
 const status = (page, text) => page.locator('#status').filter({ hasText: text }).waitFor();
 async function register(page, name) {
   await page.getByLabel('Display name').fill(name);
-  await page.getByLabel('I confirm I am at least 18 years old on the date I register.').check();
+  await page.getByLabel('I confirm the date of birth above is accurate and that I am at least 18.').check();
   await page.getByLabel(/I agree to the/).check();
   await page.getByRole('button', { name: 'Register', exact: true }).click();
   await status(page, 'You are registered');
@@ -165,7 +167,7 @@ test('register, edit, withdraw and return, without seeing anyone else', async ()
   const ada = await signIn('Google');
   await ada.getByLabel('Display name').fill('see www.bad');
   await ada.getByLabel(/I agree to the/).check();
-  const ageAttestation = ada.getByLabel('I confirm I am at least 18 years old on the date I register.');
+  const ageAttestation = ada.getByLabel('I confirm the date of birth above is accurate and that I am at least 18.');
   assert.equal(await ageAttestation.evaluate((el) => el.required), true);
   assert.equal(await ageAttestation.evaluate((el) => el.checked), false);
   await ageAttestation.check();
