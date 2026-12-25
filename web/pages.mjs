@@ -51,14 +51,13 @@ ${body}
 `;
 }
 
-const draft = '<p class="notice" role="note"><strong>Draft.</strong> This text is awaiting organiser and legal review and may change before registration opens.</p>';
+const draft = '<p class="notice" role="note"><strong>Draft.</strong> This text is awaiting final internal organiser review and may change before registration opens.</p>';
 
 const rubric = (event) => `<table><caption>Judging criteria</caption>
 <thead><tr><th scope="col">Criterion</th><th scope="col">Weight</th></tr></thead>
 <tbody>${event.rubric.map((r) => `<tr><th scope="row">${esc(r.criterion)}</th><td>${r.weight}%</td></tr>`).join('')}</tbody></table>`;
 
 export function pages(event) {
-  const minimumAge = event.eligibility?.minimumAge ?? 18;
   const retention = event.dataRetention?.ordinaryParticipantRecordsDeleteOrAnonymiseBy;
   const retentionDate = retention
     ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Harare', day: 'numeric', month: 'long', year: 'numeric' })
@@ -94,7 +93,7 @@ export function pages(event) {
 </section>
 <section aria-labelledby="who">
   <h2 id="who">Who can take part</h2>
-  <p>Participants must be at least ${minimumAge} years old on the date they register. International participation is allowed wherever lawful. You may enter individually or as a team of up to ${event.maxTeamSize}. You need an email address you can verify. Read the <a href="terms.html">draft terms</a> before registration opens.</p>
+  <p>Adults aged 18 or older may register independently. Young people aged 13–17 may participate only after an individual parent or legal guardian completes verified consent and the participant provides their own assent. Children under 13 are not eligible for this event. International participation is allowed wherever lawful. You may enter individually or as a team of up to ${event.maxTeamSize}. You need an email address you can verify. Read the <a href="terms.html">draft terms</a> before registration opens.</p>
 </section>
 <section aria-labelledby="tracks">
   <h2 id="tracks">Eight challenge tracks</h2>
@@ -147,12 +146,22 @@ ${event.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p
 <tr><th scope="row">Country (optional)</th><td>To understand international participation</td></tr>
 <tr><th scope="row">Team preference and track</th><td>To plan the event</td></tr>
 <tr><th scope="row">Kiro interest (optional)</th><td>To know who wants information about Kiro. It never affects judging</td></tr>
-<tr><th scope="row">Age eligibility attestation</th><td>To record that you meet the event's minimum age requirement</td></tr>
+<tr><th scope="row">Date of birth and age band</th><td>To determine eligibility, route participants to the correct consent process and prevent under-13 registration. Date of birth is stored in a restricted private database schema and is not shown on participant profiles.</td></tr>
+<tr><th scope="row">Guardian name, email, optional phone number and stated relationship</th><td>To request and verify parent/legal guardian consent for a participant aged 13–17. Guardian details are restricted and are not shown to other participants.</td></tr>
+<tr><th scope="row">Guardian consent, contact verification, review decision, reviewer identity/method and audit events</th><td>To record the guardian's affirmative consent, verify authority through an independent human review, handle withdrawal and demonstrate the safeguarding process.</td></tr>
+<tr><th scope="row">Participant assent and consent-document versions</th><td>To record the participant's own agreement and the exact privacy/consent documents in force.</td></tr>
+<tr><th scope="row">Optional photo, video and marketing permissions</th><td>To record separate guardian choices. They default to off and are not required for participation.</td></tr>
 <tr><th scope="row">The version of the terms you accepted, and when</th><td>To record your agreement</td></tr></tbody></table>
+<section id="children"><h2>Children's privacy notice</h2>
+<p>Adults aged 18 or older register independently. Participants aged 13–17 may participate only after a parent or legal guardian personally confirms authority, participation consent and acknowledgement of this notice through a secure email link, and MUSITU independently reviews guardianship authority. The participant must then provide their own assent. Children under 13 are not eligible for this event.</p>
+<p>A participant may start a guardian request, but cannot give consent on the guardian's behalf. Email-link possession verifies control of the guardian email address; it does not itself prove guardianship. A human reviewer uses a recorded verification method. A reviewer cannot review a request for their own child.</p>
+<p>Guardian details, date of birth, consent status and review records are kept in restricted database tables. They are not public and are not displayed on participant profiles. Optional publicity permissions are separate, guardian-selected and off by default. Declining publicity has no effect on eligibility.</p>
+<p>A parent/legal guardian can withdraw consent using the separate secure withdrawal link supplied in the consent email or by contacting ${mail}. Withdrawal suspends the linked minor's participation. A young participant can also contact ${mail} for help or to exercise their rights.</p>
+</section>
 <p>This policy will be updated before team tools or project submission open.</p>
-<h2>Who sees it</h2><p>Other participants cannot see your registration. The organiser, and anyone the organiser authorises to run the database, can see it. The registration database and authentication service are hosted by Supabase in London, United Kingdom. Google and GitHub provide sign-in. Website hosting and any additional international data transfers will be identified here before registration opens, after the deployment configuration and legal review. Data is not sold.</p>
+<h2>Who sees it</h2><p>Other participants cannot see your registration. Access to private guardian and eligibility records is restricted to authorised safeguarding reviewers and the service processes that need them. The registration database and authentication service are hosted by Supabase in London, United Kingdom. Google and GitHub provide sign-in; Cloudflare Pages hosts the website; Resend is the planned guardian email provider. International processing/transfer notices and provider agreements must be completed before live child-data collection. Data is not sold.</p>
 <h2>Your browser</h2><p>Your sign-in session is kept in this browser's local storage until you sign out. The site sets no advertising or analytics cookies.</p>
-<h2>Retention and your rights</h2><p>Ordinary participant records will be deleted or irreversibly anonymised by ${retentionDate}, six months after results. Minimum winner, prize, audit or legal records may be retained only for as long as necessary, with the reason documented. You can withdraw from your dashboard, and ask ${mail} for a copy, correction or deletion of your data. This retention schedule is an organiser-approved policy and remains subject to legal review.</p>` },
+<h2>Retention and your rights</h2><p>Ordinary participant records will be deleted or irreversibly anonymised by ${retentionDate}, six months after results. Minimum winner, prize, audit, safeguarding or legal records may be retained only for as long as necessary, with the reason documented. A participant or parent/legal guardian may ask ${mail} for access, correction, deletion or help withdrawing consent. Requests will be handled with appropriate verification and regard to the young person's rights. The retention schedule and applicable exceptions are subject to the organiser's regulatory assessment.</p>` },
 
     { file: 'terms.html', title: 'Terms of participation', description: 'Terms for taking part.', body: `<h1>Terms of participation</h1>${draft}
 <ol>
@@ -161,7 +170,7 @@ ${event.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p
 <li>Submit only work you have the right to submit, and credit third-party code, data and models.</li>
 <li>You keep ownership of your project.</li>
 <li>The organiser may disqualify entries that break the rules, and records the reason.</li>
-<li>You must be at least ${minimumAge} years old on the date you register. International participation is permitted wherever lawful. Under-18 entries are not eligible; guardian consent does not waive this minimum age.</li>
+<li>Adults aged 18 or older may register independently. Participants aged 13–17 require verified consent from a parent or legal guardian and their own participant assent before registration is accepted. Children under 13 are not eligible. International participation is permitted wherever lawful.</li>
 <li>You can withdraw at any time from your dashboard. Questions: ${mail}.</li>
 </ol>` },
 

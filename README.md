@@ -11,20 +11,21 @@ The public website is deployed to the Cloudflare Pages staging preview:
 - https://staging.musitu-christmas-codefest.pages.dev
 - Deployment preview: https://725a5a4f.musitu-christmas-codefest.pages.dev
 
-The staging Supabase project is `musitu-christmas-codefest-staging` in London (`eu-west-2`). All four committed migrations are applied and the staging schema/security checks have been verified. The staging deployment workflow and CI have passed.
+The designated staging Supabase project is `musitu-christmas-codefest-staging` (ref `xsafidbgrjkkxwzddysc`). Its baseline schema has four migrations applied, registration is closed, and the baseline encrypted backup was successfully restored into disposable PostgreSQL. The separate production-candidate Supabase project `aljommjuvlpohowpmuuh` is not part of staging work.
 
-**This is not a production launch.** Google and GitHub OAuth credentials still need to be configured and tested. Manual device/accessibility acceptance, backup/restore and rollback rehearsals, and qualified Zimbabwean legal review remain outstanding. The privacy policy, terms and code of conduct are drafts. Registration remains closed. The separate production-candidate Supabase project and production hosting have not been changed. See [the launch runbook](docs/LAUNCH.md) for the verified state and release gates.
+The approved eligibility policy is adults 18+ independently; ages 13–17 only with individually verified parent/legal-guardian consent and participant assent; under-13s excluded from ordinary OAuth registration. Guardian data is restricted and does not appear in public profiles. The owner-approved safeguarding pack and internal child-data DPIA are in `docs/`.
 
-This first release covers the public website, legal-page drafts, Google and GitHub sign-in, and participant registration. Teams, project submission, the organiser area and event email are not part of this release; they follow in separate pull requests.
+This is not a production launch. Registration remains closed. No real participant or guardian records are to be collected in staging. Staging implementation and acceptance must pass before any separate release decision. Do not merge or deploy until the Cloudflare Pages Git integration and production-branch behaviour are verified; no production deployment is authorised.
 
 ## Repository map
 
-- `config/event.json`: event facts, tracks, programme, FAQ and judging rubric.
+- `config/event.json`: event facts, tracks, programme, FAQ, eligibility and judging rubric.
 - `web/`: public pages, participant dashboard and styles.
-- `supabase/migrations/`: tables, row level security and database functions.
+- `supabase/migrations/`: committed PostgreSQL schema, row-level security and database functions.
+- `supabase/functions/`: version-controlled Edge Functions.
 - `tests/`: unit, database and browser tests.
 - `scripts/`: build and test automation.
-- `docs/`: decisions, defect register, launch runbook and operations.
+- `docs/`: decisions, eligibility, consent, privacy, safeguarding, DPIA, release and operations procedures.
 
 ## Development
 
@@ -40,8 +41,4 @@ npm run test:e2e
 npm run build
 ```
 
-For the database and browser tests, set `PGHOST`, `PGUSER` and `PGPASSWORD` for a disposable PostgreSQL
-server, or install the PostgreSQL server tools locally. Never run tests against a hosted project.
-
-The build reads `SUPABASE_URL`, `SUPABASE_ANON_KEY` (publishable key only) and `SITE_URL`; see
-`.env.example`. Without the first two, the site displays that sign-in is not connected.
+Database and browser tests use disposable PostgreSQL fixtures. Never run tests against a hosted project. Build variables are `SUPABASE_URL`, `SUPABASE_ANON_KEY` (publishable key only) and `SITE_URL`. Service-role keys and all provider secrets remain server-side.

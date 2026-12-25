@@ -100,16 +100,39 @@ test('axe finds no WCAG A or AA violations on any page', async () => {
 test('approved age and retention rules are visible while legal copy remains marked draft', async () => {
   const page = await visitor(390);
   await page.goto(`${server.origin}/index.html`);
-  await page.getByText('Participants must be at least 18 years old on the date they register.').waitFor();
+  await page.getByText('Adults aged 18 or older may register independently. Young people aged 13–17 may participate only after an individual parent or legal guardian completes verified consent and the participant provides their own assent. Children under 13 are not eligible for this event.').waitFor();
   await page.getByText('International participation is allowed wherever lawful.').waitFor();
 
   await page.goto(`${server.origin}/terms.html`);
-  await page.getByText('You must be at least 18 years old on the date you register.').waitFor();
+  await page.getByText('Adults aged 18 or older may register independently. Participants aged 13–17 require verified consent from a parent or legal guardian and their own participant assent before registration is accepted. Children under 13 are not eligible.').waitFor();
   await page.getByText('Draft.').waitFor();
 
   await page.goto(`${server.origin}/privacy.html`);
   await page.getByText('Ordinary participant records will be deleted or irreversibly anonymised by 12 July 2027, six months after results.').waitFor();
   await page.getByText('Draft.').waitFor();
+  await page.context().close();
+});
+
+
+test('guardian email link requires the guardian to affirm consent themselves', async () => {
+  const page = await visitor(390);
+  await page.goto(`${server.origin}/app.html?guardian_token=${'a'.repeat(64)}`);
+  await page.getByRole('heading', { name: 'Parent or legal guardian consent' }).waitFor();
+  await page.getByLabel('I am this participant’s parent or legal guardian and have authority to give this consent.').waitFor();
+  await page.getByLabel('I consent to this young person taking part in MUSITU Christmas Codefest.').waitFor();
+  await page.getByLabel('I have read and acknowledge the children’s privacy notice.').waitFor();
+  await page.getByRole('link', { name: 'children’s privacy notice' }).waitFor();
+  for (const label of ['Photographs', 'Video', 'Promotional use']) assert.equal(await page.getByLabel(label).isChecked(), false);
+  await page.getByRole('button', { name: 'Confirm guardian consent' }).waitFor();
+  await page.context().close();
+});
+
+test('guardian withdrawal link requires an explicit confirmation', async () => {
+  const page = await visitor(390);
+  await page.goto(`${server.origin}/app.html?guardian_withdrawal_token=${'b'.repeat(64)}`);
+  await page.getByRole('heading', { name: 'Withdraw guardian consent' }).waitFor();
+  assert.equal(await page.getByLabel('I confirm that I want to withdraw this guardian consent.').isChecked(), false);
+  await page.getByRole('button', { name: 'Confirm withdrawal' }).waitFor();
   await page.context().close();
 });
 
@@ -128,17 +151,29 @@ test('the landing page needs no script and stays small', () => {
   assert.ok(bytes < 40_000, String(bytes));
 });
 
-async function signIn(provider, width = 390) {
+async function signIn(provider, width = 390, dob = '2000-01-01', expectedRoute = 'adult') {
   const page = await visitor(width);
   await page.goto(`${server.origin}/app.html`);
   await page.getByRole('button', { name: `Continue with ${provider}` }).click();
-  await page.getByText(`${provider.toLowerCase()}-user@example.test`).waitFor();
+  await Promise.any([
+    page.getByLabel('Date of birth').waitFor({ timeout: 10000 }),
+    page.getByText(/Registered as/).waitFor({ timeout: 10000 }),
+    page.getByText('Registration is not open at the moment.').waitFor({ timeout: 10000 }),
+  ]);
+  if (await page.getByLabel('Date of birth').count()) {
+    await page.getByLabel('Date of birth').fill(dob);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    if (expectedRoute === 'minor') await page.getByLabel('Guardian full name').waitFor();
+    else if (expectedRoute === 'adult-closed') await page.locator('#status').filter({ hasText: 'Adult registration is not available.' }).waitFor();
+    else if (expectedRoute === 'under13') await page.locator('#status').filter({ hasText: /under 13/ }).waitFor();
+    else await page.getByLabel('Display name').waitFor();
+  }
   return page;
 }
 const status = (page, text) => page.locator('#status').filter({ hasText: text }).waitFor();
 async function register(page, name) {
   await page.getByLabel('Display name').fill(name);
-  await page.getByLabel('I confirm I am at least 18 years old on the date I register.').check();
+  await page.getByLabel('I confirm the date of birth above is accurate and that I am at least 18.').check();
   await page.getByLabel(/I agree to the/).check();
   await page.getByRole('button', { name: 'Register', exact: true }).click();
   await status(page, 'You are registered');
@@ -165,7 +200,7 @@ test('register, edit, withdraw and return, without seeing anyone else', async ()
   const ada = await signIn('Google');
   await ada.getByLabel('Display name').fill('see www.bad');
   await ada.getByLabel(/I agree to the/).check();
-  const ageAttestation = ada.getByLabel('I confirm I am at least 18 years old on the date I register.');
+  const ageAttestation = ada.getByLabel('I confirm the date of birth above is accurate and that I am at least 18.');
   assert.equal(await ageAttestation.evaluate((el) => el.required), true);
   assert.equal(await ageAttestation.evaluate((el) => el.checked), false);
   await ageAttestation.check();
@@ -209,6 +244,9 @@ test('register, edit, withdraw and return, without seeing anyone else', async ()
   await ada.getByRole('button', { name: 'Withdraw my registration' }).click();
   await status(ada, 'Your registration is withdrawn');
   await ada.getByText('Your earlier registration was withdrawn.').waitFor();
+  await ada.getByLabel('Date of birth').fill('2000-01-01');
+  await ada.getByRole('button', { name: 'Continue' }).click();
+  await ada.getByLabel('Display name').waitFor();
   await register(ada, 'Ada Moyo');
   assert.equal(profiles(), before);
   assert.deepEqual(problems, []);
@@ -249,6 +287,54 @@ test('while registration is closed the site says so and offers no form', async (
   window('building');
   await visiting.context().close();
   await page.context().close();
+});
+
+
+test('guardian request staging switch exposes only the minor request route while registration stays closed', async () => {
+  const prior = JSON.parse(sql('select row_to_json(e) from public.event_settings e where id=true'));
+  try {
+    sql('delete from public.profiles; update public.event_settings set registration_open=false, guardian_consent_requests_open=false');
+    const closed = await signIn('Google');
+    await closed.getByText('Registration is not open at the moment.').waitFor();
+    assert.equal(await closed.locator('#app input').count(), 0);
+    await closed.context().close();
+
+    sql('update public.event_settings set guardian_consent_requests_open=true where id=true');
+    const minor = await signIn('Google', 390, '2010-05-12', 'minor');
+    await minor.getByRole('heading', { name: 'Parent or legal guardian consent' }).waitFor();
+    await minor.getByLabel('Guardian full name').waitFor();
+    await minor.getByLabel('Guardian email').waitFor();
+    await minor.context().close();
+
+    const adult = await signIn('GitHub', 390, '2000-01-01', 'adult-closed');
+    await status(adult, 'Adult registration is not available.');
+    assert.equal(await adult.getByRole('heading', { name: 'Adult registration' }).count(), 0);
+    assert.equal(await adult.getByLabel('Display name').count(), 0);
+    await adult.context().close();
+
+    const under13 = await signIn('Google', 390, '2015-01-01', 'under13');
+    await status(under13, 'under 13');
+    assert.equal(await under13.getByRole('heading', { name: 'Parent or legal guardian consent' }).count(), 0);
+    await under13.context().close();
+
+    const verified = await visitor(390);
+    await verified.route('**/rest/v1/rpc/get_my_dashboard', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({
+        email: 'verified-minor@example.test', profile: null, registration_open: false,
+        guardian_consent_status: 'guardian_consent_verified',
+        settings: { guardian_consent_requests_open: true, terms_version: 'test', participant_assent_version: 'test' },
+      }),
+    }));
+    await verified.goto(`${server.origin}/app.html`);
+    await verified.getByRole('button', { name: 'Continue with GitHub' }).click();
+    await verified.getByText('Your guardian consent remains recorded; participant registration is not open yet.').waitFor();
+    assert.equal(await verified.locator('#app input').count(), 0);
+    await verified.context().close();
+  } finally {
+    sql(`update public.event_settings set registration_open=${prior.registration_open}, guardian_consent_requests_open=false, registration_opens_at='${prior.registration_opens_at}', registration_closes_at='${prior.registration_closes_at}' where id=true`);
+    window('building');
+  }
 });
 
 test('new-style publishable keys are never sent as bearer tokens', async () => {
