@@ -163,6 +163,7 @@ jobs:
             -- Those names necessarily change after restore; nullability is
             -- already covered by the column fingerprint above.
             AND left(constraint_name, 5) <> '2200_'
+          ORDER BY table_name, constraint_name;
           SELECT 'RLS|' || md5(coalesce(string_agg(
             c.relname || ':' || c.relrowsecurity::text || ':' || c.relforcerowsecurity::text,
             E'\\n' ORDER BY c.relname
