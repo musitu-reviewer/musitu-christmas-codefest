@@ -30,6 +30,7 @@ const registrationArgs=(f:FormData)=>({p_name:text(f,'name'),p_country:text(f,'c
 function eligibilityStart(d:any){
  const dob=field('Date of birth',h('input',{type:'date',name:'dob',required:true,autocomplete:'bday',max:todayHarare()}),'Used privately to determine the correct eligibility route. It is not shown on your public profile.');
  return panel('Eligibility and registration',
+ d.profile?.status==='withdrawn'&&h('p',{},'Your earlier registration was withdrawn.'),
  h('p',{},'Enter your date of birth. Adults aged 18 or older register independently. Participants aged 13–17 need verified parent/legal-guardian consent and their own assent. Children under 13 cannot register.'),
  form('Continue',async f=>{
   const date=text(f,'dob');if(!date)throw new Error('Enter your date of birth.');
