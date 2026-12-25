@@ -49,7 +49,7 @@ Consider minimising retention further after eligibility has been established, bu
 
 ## 5. Automated decision-making / human oversight
 
-The system may perform mechanical age calculations and enforce a verified-consent gate. It must not automatically determine that an adult is a guardian or reject a guardianship claim solely by algorithm. A human reviewer decides whether authority is sufficiently established. Any automated decision affecting a child's rights or participation must be reviewed against S.I. 155 of 2024 regulation 10(5)(f) before use.
+The system may perform mechanical age calculations and enforce a verified-consent gate. It must not automatically determine that an adult is a guardian or reject a guardianship claim solely by algorithm. The guardian must personally affirm authority, participation consent and privacy-notice acknowledgement through the time-limited guardian email link; the participant can only initiate a request and supply contact details. A human reviewer then decides whether authority is sufficiently established. Any automated decision affecting a child's rights or participation must be reviewed against S.I. 155 of 2024 regulation 10(5)(f) before use.
 
 ## 6. International and regulatory considerations
 
