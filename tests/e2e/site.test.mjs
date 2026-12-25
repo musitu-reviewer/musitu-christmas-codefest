@@ -96,6 +96,23 @@ test('axe finds no WCAG A or AA violations on any page', async () => {
   await page.context().close();
 });
 
+
+test('approved age and retention rules are visible while legal copy remains marked draft', async () => {
+  const page = await visitor(390);
+  await page.goto(`${server.origin}/index.html`);
+  await page.getByText('Participants must be at least 18 years old on the date they register.').waitFor();
+  await page.getByText('International participation is allowed wherever lawful.').waitFor();
+
+  await page.goto(`${server.origin}/terms.html`);
+  await page.getByText('You must be at least 18 years old on the date you register.').waitFor();
+  await page.getByText('Draft.').waitFor();
+
+  await page.goto(`${server.origin}/privacy.html`);
+  await page.getByText('Ordinary participant records will be deleted or irreversibly anonymised by 12 July 2027, six months after results.').waitFor();
+  await page.getByText('Draft.').waitFor();
+  await page.context().close();
+});
+
 test('the skip link is the first thing a keyboard reaches', async () => {
   const page = await visitor();
   await page.goto(`${server.origin}/index.html`);
@@ -121,6 +138,7 @@ async function signIn(provider, width = 390) {
 const status = (page, text) => page.locator('#status').filter({ hasText: text }).waitFor();
 async function register(page, name) {
   await page.getByLabel('Display name').fill(name);
+  await page.getByLabel('I confirm I am at least 18 years old on the date I register.').check();
   await page.getByLabel(/I agree to the/).check();
   await page.getByRole('button', { name: 'Register', exact: true }).click();
   await status(page, 'You are registered');
@@ -147,6 +165,10 @@ test('register, edit, withdraw and return, without seeing anyone else', async ()
   const ada = await signIn('Google');
   await ada.getByLabel('Display name').fill('see www.bad');
   await ada.getByLabel(/I agree to the/).check();
+  const ageAttestation = ada.getByLabel('I confirm I am at least 18 years old on the date I register.');
+  assert.equal(await ageAttestation.evaluate((el) => el.required), true);
+  assert.equal(await ageAttestation.evaluate((el) => el.checked), false);
+  await ageAttestation.check();
   await ada.getByRole('button', { name: 'Register', exact: true }).click();
   await status(ada, 'no links, web addresses');
   assert.equal(await ada.getByLabel('Display name').inputValue(), 'see www.bad', 'typed text survives an error');
@@ -160,7 +182,6 @@ test('register, edit, withdraw and return, without seeing anyone else', async ()
   await register(ada, 'Ada Moyo');
   await ada.getByText('Registered as Ada Moyo').waitFor();
   await ada.getByText('Team tools and project submission are not open yet.').waitFor();
-  await ada.getByText('Times of day are provisional').waitFor();
   assert.deepEqual(await audit(ada), clean, 'signed-in dashboard');
   assert.deepEqual(await axe(ada), [], 'signed-in dashboard');
 

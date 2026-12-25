@@ -58,6 +58,12 @@ const rubric = (event) => `<table><caption>Judging criteria</caption>
 <tbody>${event.rubric.map((r) => `<tr><th scope="row">${esc(r.criterion)}</th><td>${r.weight}%</td></tr>`).join('')}</tbody></table>`;
 
 export function pages(event) {
+  const minimumAge = event.eligibility?.minimumAge ?? 18;
+  const retention = event.dataRetention?.ordinaryParticipantRecordsDeleteOrAnonymiseBy;
+  const retentionDate = retention
+    ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Harare', day: 'numeric', month: 'long', year: 'numeric' })
+      .format(new Date(`${retention}T12:00:00Z`))
+    : 'within six months of the results';
   const provisional = event.timesConfirmed ? '' : ' (time of day to be confirmed)';
   const mail = `<a href="mailto:${esc(event.support)}">${esc(event.support)}</a>`;
   // One cell per day from 2 to 12 January.
@@ -88,7 +94,7 @@ export function pages(event) {
 </section>
 <section aria-labelledby="who">
   <h2 id="who">Who can take part</h2>
-  <p>Builders internationally, entering alone or in teams of up to ${event.maxTeamSize}. You need an email address you can verify. Further eligibility requirements, including any minimum age, are being confirmed by the organiser and will be published in the <a href="terms.html">terms</a>.</p>
+  <p>Participants must be at least ${minimumAge} years old on the date they register. International participation is allowed wherever lawful. You may enter individually or as a team of up to ${event.maxTeamSize}. You need an email address you can verify. Read the <a href="terms.html">draft terms</a> before registration opens.</p>
 </section>
 <section aria-labelledby="tracks">
   <h2 id="tracks">Eight challenge tracks</h2>
@@ -141,11 +147,12 @@ ${event.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p
 <tr><th scope="row">Country (optional)</th><td>To understand international participation</td></tr>
 <tr><th scope="row">Team preference and track</th><td>To plan the event</td></tr>
 <tr><th scope="row">Kiro interest (optional)</th><td>To know who wants information about Kiro. It never affects judging</td></tr>
+<tr><th scope="row">Age eligibility attestation</th><td>To record that you meet the event's minimum age requirement</td></tr>
 <tr><th scope="row">The version of the terms you accepted, and when</th><td>To record your agreement</td></tr></tbody></table>
 <p>This policy will be updated before team tools or project submission open.</p>
-<h2>Who sees it</h2><p>Other participants cannot see your registration. The organiser, and anyone the organiser authorises to run the database, can see it. Hosting, database and sign-in providers process data for the organiser. Data is not sold.</p>
+<h2>Who sees it</h2><p>Other participants cannot see your registration. The organiser, and anyone the organiser authorises to run the database, can see it. The registration database and authentication service are hosted by Supabase in London, United Kingdom. Google and GitHub provide sign-in. Website hosting and any additional international data transfers will be identified here before registration opens, after the deployment configuration and legal review. Data is not sold.</p>
 <h2>Your browser</h2><p>Your sign-in session is kept in this browser's local storage until you sign out. The site sets no advertising or analytics cookies.</p>
-<h2>Retention and your rights</h2><p>Proposed retention: personal data is deleted or anonymised within six months of the results, except what is needed to record winners. You can withdraw from your dashboard, and ask ${mail} for a copy, correction or deletion of your data.</p>` },
+<h2>Retention and your rights</h2><p>Ordinary participant records will be deleted or irreversibly anonymised by ${retentionDate}, six months after results. Minimum winner, prize, audit or legal records may be retained only for as long as necessary, with the reason documented. You can withdraw from your dashboard, and ask ${mail} for a copy, correction or deletion of your data. This retention schedule is an organiser-approved policy and remains subject to legal review.</p>` },
 
     { file: 'terms.html', title: 'Terms of participation', description: 'Terms for taking part.', body: `<h1>Terms of participation</h1>${draft}
 <ol>
@@ -154,7 +161,7 @@ ${event.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p
 <li>Submit only work you have the right to submit, and credit third-party code, data and models.</li>
 <li>You keep ownership of your project.</li>
 <li>The organiser may disqualify entries that break the rules, and records the reason.</li>
-<li>Eligibility limits, age requirements, prize conditions and governing law are still to be confirmed by the organiser.</li>
+<li>You must be at least ${minimumAge} years old on the date you register. International participation is permitted wherever lawful. Under-18 entries are not eligible; guardian consent does not waive this minimum age.</li>
 <li>You can withdraw at any time from your dashboard. Questions: ${mail}.</li>
 </ol>` },
 

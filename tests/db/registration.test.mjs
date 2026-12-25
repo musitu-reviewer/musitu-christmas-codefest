@@ -11,7 +11,7 @@ before(() => window('building'));
 
 const TERMS = 'draft-2026-12-24';
 const registerAs = (id, name, preference = 'solo') =>
-  as(id, `select public.register(${q(name)}, '', ${q(preference)}, '', false, ${q(TERMS)})`);
+  as(id, `select public.register(${q(name)}, '', ${q(preference)}, '', false, true, ${q(TERMS)})`);
 const update = (id, { name = 'Ada', country = '', preference = 'solo', track = '' } = {}) =>
   as(id, `select public.update_profile(${q(name)}, ${q(country)}, ${q(preference)}, ${q(track)}, false)`);
 const field = (id, column) => sql(`select ${column} from public.profiles where user_id = ${q(id)}`);
@@ -53,10 +53,32 @@ test('row level security is enabled on every table', () => {
 
 test('signed-in users can execute the four registration functions and nothing else', () => {
   const callable = (role) => sql(`select coalesce(string_agg(proname, ',' order by proname), '') from pg_proc
-    where pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+    where pronamespace = 'public'::regnamespace
     and has_function_privilege('${role}', oid, 'execute')`);
   assert.equal(callable('authenticated'), 'get_my_dashboard,register,update_profile,withdraw_registration');
   assert.equal(callable('anon'), '');
+});
+
+
+test('public RPCs are invoker wrappers and privileged implementations stay in the private schema', () => {
+  const publicDefiners = sql(`select coalesce(string_agg(proname, ',' order by proname), '') from pg_proc
+    where pronamespace = 'public'::regnamespace
+    and proname in ('register', 'update_profile', 'withdraw_registration', 'get_my_dashboard')
+    and prosecdef`);
+  assert.equal(publicDefiners, '');
+
+  const privateDefiners = sql(`select coalesce(string_agg(proname, ',' order by proname), '') from pg_proc
+    where pronamespace = 'private'::regnamespace
+    and proname in ('register', 'update_profile', 'withdraw_registration', 'get_my_dashboard')
+    and prosecdef`);
+  assert.equal(privateDefiners, 'get_my_dashboard,register,update_profile,withdraw_registration');
+
+  const privateCallable = (role) => sql(`select coalesce(string_agg(proname, ',' order by proname), '') from pg_proc
+    where pronamespace = 'private'::regnamespace
+    and proname in ('register', 'update_profile', 'withdraw_registration', 'get_my_dashboard')
+    and has_function_privilege('${role}', oid, 'execute')`);
+  assert.equal(privateCallable('authenticated'), 'get_my_dashboard,register,update_profile,withdraw_registration');
+  assert.equal(privateCallable('anon'), '');
 });
 
 test('anonymous visitors read public event data but no profiles', () => {
@@ -80,8 +102,16 @@ test('registration needs sign-in, a verified email and the current terms', () =>
   fails(() => as(unverified.id, registerSql()), 'email_not_verified');
   fails(() => as(unverified.id, 'select public.get_my_dashboard()'), 'email_not_verified');
   const u = newUser();
-  fails(() => as(u.id, `select public.register('Ada', '', 'solo', '', false, 'old')`), 'terms_outdated');
-  fails(() => as(u.id, `select public.register('Ada', '', 'solo', '', false, null)`), 'terms_outdated');
+  fails(() => as(u.id, `select public.register('Ada', '', 'solo', '', false, true, 'old')`), 'terms_outdated');
+  fails(() => as(u.id, `select public.register('Ada', '', 'solo', '', false, true, null)`), 'terms_outdated');
+});
+
+
+test('registration requires an affirmative age attestation and records its timestamp', () => {
+  const u = newUser();
+  fails(() => as(u.id, `select public.register('Ada', '', 'solo', '', false, false, ${q(TERMS)})`), 'age_attestation_required');
+  as(u.id, `select public.register('Ada', '', 'solo', '', false, true, ${q(TERMS)})`);
+  assert.match(field(u.id, 'age_attested_at'), /^\d{4}-\d{2}-\d{2}/);
 });
 
 test('a second registration is refused and changes nothing', () => {
@@ -93,10 +123,10 @@ test('a second registration is refused and changes nothing', () => {
 
 test('a simultaneous second request cannot overwrite the first', async () => {
   const u = newUser();
-  const first = asAsync(u.id, `select public.register('First', '', 'solo', '', false, ${q(TERMS)}); select pg_sleep(1.5)`);
+  const first = asAsync(u.id, `select public.register('First', '', 'solo', '', false, true, ${q(TERMS)}); select pg_sleep(1.5)`);
   // Start the second while the first is still uncommitted, so neither sees the other's row.
   await new Promise((ok) => setTimeout(ok, 500));
-  const second = asAsync(u.id, `select public.register('Second', '', 'solo', '', false, ${q(TERMS)})`);
+  const second = asAsync(u.id, `select public.register('Second', '', 'solo', '', false, true, ${q(TERMS)})`);
   const [a, b] = await Promise.all([first, second]);
   assert.equal(a.ok, true, a.err);
   assert.equal(b.ok, false, 'the second request must be refused');
@@ -135,7 +165,7 @@ test('invalid choices are refused', () => {
 
 test('Kiro interest is optional and defaults to false', () => {
   const u = newUser();
-  as(u.id, `select public.register('Ada', null, 'solo', null, null, ${q(TERMS)})`);
+  as(u.id, `select public.register('Ada', null, 'solo', null, null, true, ${q(TERMS)})`);
   assert.equal(field(u.id, 'kiro_interest'), 'f');
 });
 
