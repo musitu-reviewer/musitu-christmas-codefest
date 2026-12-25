@@ -151,16 +151,17 @@ test('the landing page needs no script and stays small', () => {
   assert.ok(bytes < 40_000, String(bytes));
 });
 
-async function signIn(provider, width = 390) {
+async function signIn(provider, width = 390, dob = '2000-01-01') {
   const page = await visitor(width);
   await page.goto(`${server.origin}/app.html`);
   await page.getByRole('button', { name: `Continue with ${provider}` }).click();
   await Promise.any([
     page.getByLabel('Date of birth').waitFor({ timeout: 10000 }),
     page.getByText(/Registered as/).waitFor({ timeout: 10000 }),
+    page.getByText('Registration is not open at the moment.').waitFor({ timeout: 10000 }),
   ]);
   if (await page.getByLabel('Date of birth').count()) {
-    await page.getByLabel('Date of birth').fill('2000-01-01');
+    await page.getByLabel('Date of birth').fill(dob);
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByLabel('Display name').waitFor();
   }
@@ -283,6 +284,55 @@ test('while registration is closed the site says so and offers no form', async (
   window('building');
   await visiting.context().close();
   await page.context().close();
+});
+
+
+test('guardian request staging switch exposes only the minor request route while registration stays closed', async () => {
+  const prior = JSON.parse(sql('select row_to_json(e) from public.event_settings e where id=true'));
+  try {
+    sql('delete from public.profiles; update public.event_settings set registration_open=false, guardian_consent_requests_open=false');
+    const closed = await signIn('Google');
+    await closed.getByText('Registration is not open at the moment.').waitFor();
+    assert.equal(await closed.locator('#app input').count(), 0);
+    await closed.context().close();
+
+    sql('update public.event_settings set guardian_consent_requests_open=true where id=true');
+    const minor = await signIn('Google', 390, '2010-05-12');
+    await minor.getByRole('heading', { name: 'Parent or legal guardian consent' }).waitFor();
+    await minor.getByLabel('Guardian full name').waitFor();
+    await minor.getByLabel('Guardian email').waitFor();
+    await minor.context().close();
+
+    const adult = await signIn('GitHub', 390, '2000-01-01');
+    await status(adult, 'Adult registration is not available.');
+    assert.equal(await adult.getByRole('heading', { name: 'Adult registration' }).count(), 0);
+    assert.equal(await adult.getByLabel('Display name').count(), 0);
+    await adult.context().close();
+
+    const under13 = await signIn('Google', 390, '2015-01-01');
+    await under13.getByRole('button', { name: 'Continue' }).click();
+    await status(under13, 'under 13');
+    assert.equal(await under13.getByRole('heading', { name: 'Parent or legal guardian consent' }).count(), 0);
+    await under13.context().close();
+
+    const verified = await visitor(390);
+    await verified.route('**/rest/v1/rpc/get_my_dashboard', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({
+        email: 'verified-minor@example.test', profile: null, registration_open: false,
+        guardian_consent_status: 'guardian_consent_verified',
+        settings: { guardian_consent_requests_open: true, terms_version: 'test', participant_assent_version: 'test' },
+      }),
+    }));
+    await verified.goto(`${server.origin}/app.html`);
+    await verified.getByRole('button', { name: 'Continue with GitHub' }).click();
+    await verified.getByText('Your guardian consent remains recorded; participant registration is not open yet.').waitFor();
+    assert.equal(await verified.locator('#app input').count(), 0);
+    await verified.context().close();
+  } finally {
+    sql(`update public.event_settings set registration_open=${prior.registration_open}, guardian_consent_requests_open=false, registration_opens_at='${prior.registration_opens_at}', registration_closes_at='${prior.registration_closes_at}' where id=true`);
+    window('building');
+  }
 });
 
 test('new-style publishable keys are never sent as bearer tokens', async () => {
