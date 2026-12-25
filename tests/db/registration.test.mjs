@@ -101,10 +101,10 @@ test('a second registration is refused and changes nothing', () => {
 
 test('a simultaneous second request cannot overwrite the first', async () => {
   const u = newUser();
-  const first = asAsync(u.id, `select public.register('First', '', 'solo', '', false, ${q(TERMS)}); select pg_sleep(1.5)`);
+  const first = asAsync(u.id, `select public.register('First', '', 'solo', '', false, true, ${q(TERMS)}); select pg_sleep(1.5)`);
   // Start the second while the first is still uncommitted, so neither sees the other's row.
   await new Promise((ok) => setTimeout(ok, 500));
-  const second = asAsync(u.id, `select public.register('Second', '', 'solo', '', false, ${q(TERMS)})`);
+  const second = asAsync(u.id, `select public.register('Second', '', 'solo', '', false, true, ${q(TERMS)})`);
   const [a, b] = await Promise.all([first, second]);
   assert.equal(a.ok, true, a.err);
   assert.equal(b.ok, false, 'the second request must be refused');
