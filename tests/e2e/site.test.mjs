@@ -121,6 +121,7 @@ test('guardian email link requires the guardian to affirm consent themselves', a
   await page.getByLabel('I am this participant’s parent or legal guardian and have authority to give this consent.').waitFor();
   await page.getByLabel('I consent to this young person taking part in MUSITU Christmas Codefest.').waitFor();
   await page.getByLabel('I have read and acknowledge the children’s privacy notice.').waitFor();
+  await page.getByRole('link', { name: 'children’s privacy notice' }).waitFor();
   for (const label of ['Photographs', 'Video', 'Promotional use']) assert.equal(await page.getByLabel(label).isChecked(), false);
   await page.getByRole('button', { name: 'Confirm guardian consent' }).waitFor();
   await page.context().close();
