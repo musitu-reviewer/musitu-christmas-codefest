@@ -1,49 +1,42 @@
-# Legal review brief — MUSITU Christmas Codefest 2026/27
+# Internal privacy and legal review brief — MUSITU Christmas Codefest 2026/27
 
-**Purpose:** provide a Zimbabwe-qualified privacy/technology lawyer with the facts and decisions needed to review the event terms, privacy notice and code of conduct. This is an instruction brief, not legal advice or a final legal document.
+**Purpose:** document questions for the owner's internal review of eligibility, children's data, terms, privacy notice, safeguarding and cross-border processing. This is an engineering brief, not legal advice.
 
 ## Organiser and service
 
-- Organiser/data controller candidate: MUSITU, Zimbabwe.
-- Contact currently shown to participants: support@mftintelligence.com.
-- Event: online international build event, 2–12 January 2027, Africa/Harare (UTC+2).
-- Eligibility policy approved by organiser: participants must be at least 18 on registration date; international participation where lawful; individual entry or teams up to four.
-- Registration data is held in a Supabase project located in London, United Kingdom.
-- Sign-in providers planned: Google and GitHub. Website host/domain are not yet deployed or finalised.
-- Data collected in the registration release: verified email/account identifier from OAuth, display name, optional country, team preference, track preference, optional Kiro-interest flag, terms version/acceptance timestamp and age-attestation timestamp. Provider and hosting logs may also contain IP address, device/browser and security events.
-- No date of birth, identity-document image, biometric or payment information is collected by this registration release.
-- Other participants cannot read registration profiles. Organiser access is through controlled database access; there is no organiser console or audit log in this release.
+- Organiser/controller candidate: MUSITU, Zimbabwe.
+- Contact: support@mftintelligence.com.
+- Event: online build event, 2–12 January 2027, Africa/Harare (UTC+2).
+- Approved eligibility: adults 18+ may register independently; ages 13–17 require individual verified parent/legal-guardian consent plus participant assent; under-13s are excluded from ordinary OAuth registration and no alternate route is provided.
+- Staging Supabase database is in London, United Kingdom. Website staging is on Cloudflare Pages. Sign-in uses Google and GitHub. Guardian email delivery requires a configured transactional email processor.
+- Planned minor data: participant email/account ID, DOB in private eligibility storage, guardian name/email/optional phone/relationship, consent/assent versions and timestamps, contact verification, human review and separate optional publicity settings. No identity-document images or biometric data are collected by default.
 
-## Organiser-approved policy parameters
+## Zimbabwe framework — issues requiring owner assessment
 
-- Minimum age: 18 years on the date of registration. Guardian consent does not waive the minimum.
-- International participation: permitted wherever lawful.
-- Ordinary participant records: delete or irreversibly anonymise by 12 July 2027, six months after results.
-- Narrow exceptions: minimum winner, prize, audit or legal records may be retained only as necessary and with the reason documented.
-- Registration remains closed until legal approval, provider setup and staging acceptance.
+S.I. 155 of 2024, made under the Cyber and Data Protection Act [Chapter 12:07], includes:
+- controller licensing for persons determining purposes and means of processing, subject to the regulation's scope and exceptions;
+- notifications to the Authority including processing activities and intended international transfers/sharing;
+- written DPO appointment notification and DPO qualification/certification requirements;
+- children's data: guardian consent, reasonable efforts to verify that consent, regular DPIAs, privacy by design/default, and limits on automated decisions affecting children's rights;
+- security measures, restoration and testing; and
+- personal-data breach notification within 24 hours of awareness; data-subject communication within 72 hours where a breach is likely to create high risk, plus record/investigation obligations.
 
-The age check currently records a required self-attestation. It is not identity-document verification or proof of age. Counsel should advise whether this is proportionate and sufficient for the event.
+Primary source: [POTRAZ S.I. 155/2024 PDF](https://www.potraz.gov.zw/wp-content/uploads/2025/02/sI-155-of-2024-Cyber-and-Data-Protection-Normal_240913_1250178.pdf). Also consider the [POTRAZ/Veritas guideline on processing children's personal information](https://www.veritaszim.net/node/7801).
 
-## Questions requiring written legal advice
+## Internal questions to resolve
 
-1. **Controller status and licensing:** confirm MUSITU's role under the Cyber and Data Protection Act [Chapter 12:07] and whether a data-controller licence, registration, DPO appointment or other POTRAZ filing is required before registration opens.
-2. **Cross-border processing:** confirm the lawful basis, notification/approval requirements and safeguards for processing participant data in Supabase's London (UK) region and any processing by Google, GitHub and the eventual website host. Confirm whether transfer notifications must be made before collection.
-3. **Privacy notice:** approve the identity and contact details of the controller, purposes, data categories, lawful bases, recipients/processors, international transfers, retention periods, data-subject rights, complaint route, security measures and contact procedure.
-4. **Age eligibility:** advise whether a self-attestation is enough for an 18+ event, whether additional checks are required, how to handle suspected false attestations and what records may be kept.
-5. **Retention and deletion:** approve the 12 July 2027 deadline and the narrow exceptions; determine which statutory, tax, prize, dispute or audit records must be retained longer and for how long. Specify a defensible deletion/anonymisation method and evidence.
-6. **Terms and competition rules:** review governing law/jurisdiction, eligibility and country restrictions, team responsibility, IP ownership and third-party licences, acceptable use, disqualification, appeals, late submissions, judging conflicts, prize conditions, taxes and liability limitations.
-7. **Code of conduct:** approve reporting, investigation, interim safety measures, confidentiality, appeals and escalation.
-8. **Incident response:** confirm breach notification thresholds, timelines, regulator/data-subject notices and evidence preservation duties.
-9. **International eligibility:** identify prohibited or restricted territories/persons and any sanctions/export-control conditions that should be reflected in rules.
-10. **Operational roles:** confirm who may access personal data, whether a DPO or external processor agreements are required, and what audit/access records should be retained.
+1. What legal person is the controller and does it need a controller licence, and in which tier?
+2. Has a qualified/certified DPO been appointed and notified using the prescribed form, if required?
+3. Have all required processing and foreign-transfer notifications been made to POTRAZ, and are any safeguards/approvals necessary?
+4. What processor agreements and sub-processor terms apply to Supabase, Cloudflare, Google, GitHub and the transactional email provider?
+5. Does the selected independent guardian-verification method constitute reasonable efforts in each case, and how are parental responsibility disputes handled?
+6. How are children's access, correction, deletion, objection and guardian-represented rights requests handled?
+7. Is the 12 July 2027 ordinary-record deletion deadline appropriate, and what narrow legal/prize/safeguarding exceptions apply?
+8. Are event prizes, guardian communications, taxation, payment recipient and delivery arrangements suitable for minors?
+9. Which breach notification/contact procedures apply in practice?
+10. Do public event rules and any code-of-conduct filing require further regulator interaction?
+11. For international participants, does the event's targeting or monitoring bring additional UK/EU/US child-data rules into scope? Assess by jurisdiction and actual service activity; database geography alone does not answer this.
 
-## Primary legal reference
+## Authority and release status
 
-- Zimbabwe, Cyber and Data Protection (Licensing of Data Controllers and Appointment of Data Protection Officers) Regulations, 2024, S.I. 155 of 2024 — official POTRAZ-hosted PDF: https://www.potraz.gov.zw/wp-content/uploads/2025/02/sI-155-of-2024-Cyber-and-Data-Protection-Normal_240913_1250178.pdf
-- Cyber and Data Protection Act [Chapter 12:07] — counsel should check the current consolidated Act, regulations and current POTRAZ guidance.
-
-S.I. 155 of 2024 includes licensing provisions for persons determining purposes and means of processing and notification obligations, including an intention to transfer or share personal information outside Zimbabwe. Counsel must determine how these apply to MUSITU's actual facts and the final hosting/provider architecture.
-
-## Release hold
-
-Do not publish the privacy policy, terms or code of conduct as final; do not open registration; and do not begin collecting participant records until counsel provides written approval and required regulatory steps are completed.
+The owner-approved internal MUSITU review process remains the release authority. External legal review is not a mandatory engineering gate contrary to the owner's decision. Outstanding statutory questions must be surfaced accurately and resolved or explicitly accepted by the owner before real child data is collected. No statement of legal compliance is made by this document or by passing technical tests.

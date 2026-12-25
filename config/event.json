@@ -11,176 +11,64 @@
   "maxTeamSize": 4,
   "winningTeams": 3,
   "programme": [
-    {
-      "when": "2 January",
-      "title": "Event opens",
-      "detail": "The build period begins."
-    },
-    {
-      "when": "2 – 9 January",
-      "title": "Build",
-      "detail": "Build your project, alone or as a team of up to four."
-    },
-    {
-      "when": "9 January",
-      "title": "Submission deadline",
-      "detail": "Submit before the deadline. Teams lock when it passes."
-    },
-    {
-      "when": "10 – 12 January",
-      "title": "Judging",
-      "detail": "Submitted projects are scored against the published criteria."
-    },
-    {
-      "when": "12 January",
-      "title": "Results",
-      "detail": "Three winning teams are announced."
-    }
+    {"when":"2 January","title":"Event opens","detail":"The build period begins."},
+    {"when":"2 – 9 January","title":"Build","detail":"Build your project, alone or as a team of up to four."},
+    {"when":"9 January","title":"Submission deadline","detail":"Submit before the deadline. Teams lock when it passes."},
+    {"when":"10 – 12 January","title":"Judging","detail":"Submitted projects are scored against the published criteria."},
+    {"when":"12 January","title":"Results","detail":"Three winning teams are announced."}
   ],
   "rubric": [
-    {
-      "criterion": "Impact and relevance",
-      "weight": 25
-    },
-    {
-      "criterion": "Functionality and completeness",
-      "weight": 25
-    },
-    {
-      "criterion": "Technical quality",
-      "weight": 20
-    },
-    {
-      "criterion": "Responsible AI, safety and reliability",
-      "weight": 20
-    },
-    {
-      "criterion": "Presentation and demonstration",
-      "weight": 10
-    }
+    {"criterion":"Impact and relevance","weight":25},
+    {"criterion":"Functionality and completeness","weight":25},
+    {"criterion":"Technical quality","weight":20},
+    {"criterion":"Responsible AI, safety and reliability","weight":20},
+    {"criterion":"Presentation and demonstration","weight":10}
   ],
   "tracks": [
-    {
-      "slug": "agentic-ai",
-      "name": "Agentic AI",
-      "summary": "Software that plans and carries out multi-step work, with people in control of what matters.",
-      "examples": [
-        "An agent that prepares a small business's monthly paperwork and asks before sending anything.",
-        "A support triage agent that shows why it routed each case."
-      ]
-    },
-    {
-      "slug": "financial-intelligence",
-      "name": "Financial Intelligence",
-      "summary": "Tools that help people and organisations understand money and risk.",
-      "examples": [
-        "Cash-flow forecasting for informal traders.",
-        "Spotting unusual transactions and explaining each flag in plain language."
-      ]
-    },
-    {
-      "slug": "ai-for-africa",
-      "name": "AI for Africa",
-      "summary": "Solutions shaped by African languages, infrastructure and daily realities.",
-      "examples": [
-        "A voice assistant for farmers that works over an ordinary phone call.",
-        "Translation of public health notices into local languages with human review."
-      ]
-    },
-    {
-      "slug": "developer-infrastructure",
-      "name": "Developer Infrastructure",
-      "summary": "Make it easier to build, test, ship and run software.",
-      "examples": [
-        "A tool that reproduces a failing CI run on a laptop.",
-        "Offline-first synchronisation for unreliable connections."
-      ]
-    },
-    {
-      "slug": "responsible-ai",
-      "name": "Responsible AI",
-      "summary": "Make AI systems safer, fairer and easier to check.",
-      "examples": [
-        "A test suite that finds where a model treats groups differently.",
-        "An audit trail that lets a person contest an automated decision."
-      ]
-    },
-    {
-      "slug": "enterprise-automation",
-      "name": "Enterprise Automation",
-      "summary": "Remove repetitive work inside organisations without losing accountability.",
-      "examples": [
-        "Invoice matching with a review queue for uncertain cases.",
-        "Turning a shared inbox into tracked, assigned work."
-      ]
-    },
-    {
-      "slug": "open-innovation",
-      "name": "Open Innovation",
-      "summary": "A strong idea that does not fit the other tracks.",
-      "examples": [
-        "A civic tool for reporting broken water points.",
-        "An accessibility aid you wish existed."
-      ]
-    },
-    {
-      "slug": "social-impact",
-      "name": "Education, Healthcare and Social Impact",
-      "summary": "Improve learning, care and community life.",
-      "examples": [
-        "Revision practice that adapts to a pupil and works on low data.",
-        "Appointment reminders that reduce missed clinic visits."
-      ]
-    }
+    {"slug":"agentic-ai","name":"Agentic AI","summary":"Software that plans and carries out multi-step work, with people in control of what matters.","examples":["An agent that prepares a small business's monthly paperwork and asks before sending anything.","A support triage agent that shows why it routed each case."]},
+    {"slug":"financial-intelligence","name":"Financial Intelligence","summary":"Tools that help people and organisations understand money and risk.","examples":["Cash-flow forecasting for informal traders.","Spotting unusual transactions and explaining each flag in plain language."]},
+    {"slug":"ai-for-africa","name":"AI for Africa","summary":"Solutions shaped by African languages, infrastructure and daily realities.","examples":["A voice assistant for farmers that works over an ordinary phone call.","Translation of public health notices into local languages with human review."]},
+    {"slug":"developer-infrastructure","name":"Developer Infrastructure","summary":"Make it easier to build, test, ship and run software.","examples":["A tool that reproduces a failing CI run on a laptop.","Offline-first synchronisation for unreliable connections."]},
+    {"slug":"responsible-ai","name":"Responsible AI","summary":"Make AI systems safer, fairer and easier to check.","examples":["A test suite that finds where a model treats groups differently.","An audit trail that lets a person contest an automated decision."]},
+    {"slug":"enterprise-automation","name":"Enterprise Automation","summary":"Remove repetitive work inside organisations without losing accountability.","examples":["Invoice matching with a review queue for uncertain cases.","Turning a shared inbox into tracked, assigned work."]},
+    {"slug":"open-innovation","name":"Open Innovation","summary":"A strong idea that does not fit the other tracks.","examples":["A civic tool for reporting broken water points.","An accessibility aid you wish existed."]},
+    {"slug":"social-impact","name":"Education, Healthcare and Social Impact","summary":"Improve learning, care and community life.","examples":["Revision practice that adapts to a pupil and works on low data.","Appointment reminders that reduce missed clinic visits."]}
   ],
   "faq": [
-    {
-      "q": "Can I take part on my own?",
-      "a": "Yes. You can enter as an individual or as a team of up to four."
-    },
-    {
-      "q": "Do I need to use Kiro?",
-      "a": "No. Kiro is optional. It has no effect on eligibility, judging or winning."
-    },
-    {
-      "q": "How do I sign in?",
-      "a": "With Google or GitHub. No AWS Builder ID is needed."
-    },
-    {
-      "q": "How do I form a team?",
-      "a": "Register now and choose whether you want to form or join a team. Creating teams and inviting members is not open in the dashboard yet."
-    },
-    {
-      "q": "Can I change my entry after submitting?",
-      "a": "The rules allow changes until the deadline. Project submission is not open in the dashboard yet."
-    },
-    {
-      "q": "What are the prizes?",
-      "a": "Three teams will win. Prize details have not been announced."
-    },
-    {
-      "q": "I lost access to my account. What now?",
-      "a": "Recover your Google or GitHub account with that provider. If you still cannot get in, contact support."
-    }
+    {"q":"Can I take part on my own?","a":"Yes. You can enter as an individual or as a team of up to four. Each team member must independently meet the age and consent rules."},
+    {"q":"Who can participate?","a":"Adults aged 18 or older may register independently. Participants aged 13–17 need verified parent or legal guardian consent and must give their own assent. Under-13s cannot use the ordinary registration route."},
+    {"q":"How does guardian consent work?","a":"A parent or legal guardian must initiate an individual consent request. Email verification alone is not enough; MUSITU completes a separate verification review before the participant can register."},
+    {"q":"Do I need to use Kiro?","a":"No. Kiro is optional. It has no effect on eligibility, judging or winning."},
+    {"q":"How do I sign in?","a":"Eligible adults and minors whose guardian consent is verified can sign in with Google or GitHub."},
+    {"q":"How do I form a team?","a":"Team creation and invitations are not open in the dashboard yet. Every member will need to satisfy the eligibility rules individually."},
+    {"q":"Can I change my entry after submitting?","a":"The rules allow changes until the deadline. Project submission is not open in the dashboard yet."},
+    {"q":"What are the prizes?","a":"Three teams will win. Prize details have not been announced. Minor prize administration will include appropriate guardian safeguards."},
+    {"q":"I lost access to my account. What now?","a":"Recover your Google or GitHub account with that provider. If you still cannot get in, contact support."}
   ],
   "registrationOpens": "2026-12-24T00:00:00+02:00",
   "registrationCloses": "2027-01-09T23:59:59+02:00",
   "eligibility": {
-    "minimumAge": 18,
-    "participation": "International participation where lawful",
-    "entryTypes": [
-      "individual",
-      "team"
-    ],
+    "minimumAge": 13,
+    "adultMinimumAge": 18,
+    "minorMinimumAge": 13,
+    "minorMaximumAge": 17,
+    "participation": "Adults aged 18+ may register independently; ages 13–17 require verified individual parent/legal guardian consent and participant assent; under-13s are excluded from ordinary OAuth registration.",
+    "entryTypes": ["individual","team"],
     "maximumTeamSize": 4,
     "ageAttestationRequired": true,
-    "guardianConsent": "Not applicable; under-18 entries are ineligible"
+    "guardianConsent": "Required for every participant aged 13–17; must be independently verified by MUSITU. Email ownership alone is not proof of guardianship.",
+    "under13": "Not eligible; no alternative guardian-controlled route is provided."
   },
   "dataRetention": {
     "ordinaryParticipantRecordsDeleteOrAnonymiseBy": "2027-07-12",
     "periodMonths": 6,
-    "exceptions": "Minimum winner, prize, audit or legal records may be retained only as necessary and documented",
-    "note": "Retention policy approved by organiser; legal review and implementation required before registration opens."
+    "exceptions": "Minimum winner, prize, audit, safeguarding or legal records may be retained only as necessary and with a documented reason",
+    "note": "Retention policy approved by organiser; implementation and any statutory exceptions must be documented."
   },
-  "legalApprovalStatus": "Pending legal review; organiser has approved event policy parameters, not legal advice or final legal-page text."
+  "consentDocuments": {
+    "guardianConsentVersion": "guardian-consent-2026-12-25-v1",
+    "participantAssentVersion": "participant-assent-2026-12-25-v1",
+    "childrenPrivacyNoticeVersion": "children-privacy-2026-12-25-v1"
+  },
+  "legalApprovalStatus": "Owner-approved policy parameters; internal review must assess applicable legal obligations. No legal compliance certification is claimed."
 }
