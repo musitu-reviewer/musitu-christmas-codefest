@@ -26,9 +26,9 @@ create table private.guardian_consents (
   status text not null default 'guardian_consent_pending'
     check (status in ('guardian_consent_pending','guardian_verification_required',
       'guardian_consent_verified','guardian_consent_rejected','guardian_consent_withdrawn')),
-  guardian_authority_confirmed boolean not null default false check (guardian_authority_confirmed),
-  participation_consent_given boolean not null default false check (participation_consent_given),
-  privacy_notice_acknowledged boolean not null default false check (privacy_notice_acknowledged),
+  guardian_authority_confirmed boolean not null default false,
+  participation_consent_given boolean not null default false,
+  privacy_notice_acknowledged boolean not null default false,
   consent_document_version text not null,
   privacy_notice_version text not null,
   guardian_consent_given_at timestamptz not null default now(),
@@ -47,7 +47,8 @@ create table private.guardian_consents (
   updated_at timestamptz not null default now(),
   check (participant_email<>guardian_email),
   check (status<>'guardian_consent_verified' or
-    (guardian_contact_verified_at is not null and verified_at is not null
+    (guardian_authority_confirmed and participation_consent_given and privacy_notice_acknowledged
+     and guardian_contact_verified_at is not null and verified_at is not null
      and reviewed_by is not null and verification_method is not null)),
   check (status<>'guardian_consent_withdrawn' or withdrawn_at is not null)
 );
@@ -451,7 +452,7 @@ create or replace function public.guardian_consent_review(
  select private.guardian_consent_review(p_consent_id,p_decision,p_method,p_notes,p_reviewer_id);
 $$;
 create or replace function public.guardian_confirm_contact(p_token text,p_authority_confirmed boolean,p_participation_consent boolean,p_privacy_notice_acknowledged boolean)
-returns jsonb language sql security definer set search_path='' as $ select private.guardian_confirm_contact(p_token,p_authority_confirmed,p_participation_consent,p_privacy_notice_acknowledged); $;
+returns jsonb language sql security definer set search_path='' as $function$ select private.guardian_confirm_contact(p_token,p_authority_confirmed,p_participation_consent,p_privacy_notice_acknowledged); $function$;
 create or replace function public.guardian_withdrawal_start(p_id uuid,p_email text,p_token text,p_rate_key text)
 returns jsonb language sql security definer set search_path='' as $$ select private.guardian_withdrawal_start(p_id,p_email,p_token,p_rate_key); $$;
 create or replace function public.guardian_confirm_withdrawal(p_token text)
