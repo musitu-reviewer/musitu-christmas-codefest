@@ -26,6 +26,7 @@ function profileFields(p:any){return[
  h('label',{class:'check'},h('input',{type:'checkbox',name:'kiro',checked:Boolean(p?.kiro_interest)}),'I would like to hear about Kiro (optional).')
 ];}
 const profileArgs=(f:FormData)=>({p_display_name:text(f,'name'),p_country:text(f,'country'),p_team_preference:text(f,'preference'),p_track:text(f,'track'),p_kiro:f.has('kiro')});
+const registrationArgs=(f:FormData)=>({p_name:text(f,'name'),p_country:text(f,'country'),p_preference:text(f,'preference'),p_track:text(f,'track'),p_kiro:f.has('kiro')});
 function eligibilityStart(d:any){
  const dob=field('Date of birth',h('input',{type:'date',name:'dob',required:true,autocomplete:'bday',max:todayHarare()}),'Used privately to determine the correct eligibility route. It is not shown on your public profile.');
  return panel('Eligibility and registration',
@@ -42,7 +43,7 @@ function eligibilityStart(d:any){
 }
 function adultRegistration(d:any,date:string){
  root.replaceChildren(panel('Adult registration',h('p',{},`Signed in as ${d.email}. Your date of birth is used for eligibility only.`),
- form('Register',f=>run(rpc('register',{...profileArgs(f),p_age_attested:true,p_dob:date,p_assent:false,p_assent_version:null,p_terms_version:d.settings.terms_version}),'You are registered.'),
+ form('Register',f=>run(rpc('register',{...registrationArgs(f),p_age_attested:true,p_dob:date,p_assent:false,p_assent_version:null,p_terms_version:d.settings.terms_version}),'You are registered.'),
  ...profileFields(d.profile),
  h('label',{class:'check'},h('input',{type:'checkbox',name:'age',required:true}),'I confirm the date of birth above is accurate and that I am at least 18.'),
  h('label',{class:'check'},h('input',{type:'checkbox',required:true}),'I agree to the terms, code of conduct and privacy notice.'))),signOutRow());
@@ -93,7 +94,7 @@ function minorRegistration(d:any){
  return panel('Participant assent and registration',
  h('p',{},'Your guardian contact has been verified and your guardian’s authority independently reviewed. Read the assent statement with your guardian before continuing.'),
  h('p',{},'I understand the event rules and code of conduct. I will treat others respectfully, protect private information, and ask an organiser for help if I feel unsafe. I understand that I may stop participating and ask for help at any time.'),
- form('I agree and register',f=>run(rpc('register',{...profileArgs(f),p_age_attested:true,p_dob:text(f,'dob'),p_assent:f.has('assent'),p_assent_version:d.settings.participant_assent_version,p_terms_version:d.settings.terms_version}),'Your registration is complete.'),
+ form('I agree and register',f=>run(rpc('register',{...registrationArgs(f),p_age_attested:true,p_dob:text(f,'dob'),p_assent:f.has('assent'),p_assent_version:d.settings.participant_assent_version,p_terms_version:d.settings.terms_version}),'Your registration is complete.'),
  ...profileFields(d.profile),field('Date of birth',h('input',{type:'date',name:'dob',required:true,max:todayHarare()}),'Enter the same date of birth used in the guardian request.'),
  h('label',{class:'check'},h('input',{type:'checkbox',name:'assent',required:true}),'I have read and agree to the participant assent statement.'),
  h('label',{class:'check'},h('input',{type:'checkbox',required:true}),'I agree to the event terms, code of conduct and privacy notice.')));
