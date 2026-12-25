@@ -441,6 +441,11 @@ create or replace function public.guardian_consent_start(
  p_guardian_phone,p_relationship,p_authority_confirmed,p_participation_consent,p_privacy_notice_acknowledged,
  p_consent_version,p_privacy_version,p_photo,p_video,p_marketing,p_token,p_rate_limit_key);
 $$;
+create or replace function public.guardian_consent_review(
+ p_consent_id uuid,p_decision text,p_method text,p_notes text,p_reviewer_id uuid
+) returns void language sql security definer set search_path='' as $
+ select private.guardian_consent_review(p_consent_id,p_decision,p_method,p_notes,p_reviewer_id);
+$;
 create or replace function public.guardian_confirm_contact(p_token text)
 returns jsonb language sql security definer set search_path='' as $$ select private.guardian_confirm_contact(p_token); $$;
 create or replace function public.guardian_withdrawal_start(p_id uuid,p_email text,p_token text,p_rate_key text)
@@ -470,6 +475,7 @@ grant execute on function private.register(text,text,text,text,boolean,boolean,d
 
 revoke execute on function public.register(text,text,text,text,boolean,boolean,date,boolean,text,text),
  public.get_my_dashboard(),
+ public.guardian_consent_review(uuid,text,text,text,uuid),
  public.guardian_consent_start(text,date,text,text,text,text,boolean,boolean,boolean,text,text,boolean,boolean,boolean,text,text),
  public.guardian_confirm_contact(text),public.guardian_withdrawal_start(uuid,text,text,text),
  public.guardian_confirm_withdrawal(text),public.guardian_publicity_start(uuid,text,text,text),
@@ -500,6 +506,7 @@ revoke execute on function
  public.guardian_confirm_publicity(text,boolean,boolean,boolean)
  from public,anon,authenticated,service_role;
 grant execute on function
+ public.guardian_consent_review(uuid,text,text,text,uuid),
  public.guardian_consent_start(text,date,text,text,text,text,boolean,boolean,boolean,text,text,boolean,boolean,boolean,text,text),
  public.guardian_confirm_contact(text),
  public.guardian_withdrawal_start(uuid,text,text,text),
