@@ -85,7 +85,7 @@ function guardianConfirmation(token:string){
   },
    h('label',{class:'check'},h('input',{type:'checkbox',name:'authority',required:true}),'I am this participant’s parent or legal guardian and have authority to give this consent.'),
    h('label',{class:'check'},h('input',{type:'checkbox',name:'participation',required:true}),'I consent to this young person taking part in MUSITU Christmas Codefest.'),
-   h('label',{class:'check'},h('input',{type:'checkbox',name:'privacy',required:true}),'I have read and acknowledge the children’s privacy notice.'),
+   h('label',{class:'check'},h('input',{type:'checkbox',name:'privacy',required:true}),'I have read and acknowledge the children’s privacy notice (',h('a',{href:'privacy.html#children',target:'_blank',rel:'noopener'},'read it here'),').'),
    h('fieldset',{},h('legend',{},'Optional publicity permissions — all off unless you choose otherwise'),
     ...[['photo','Photographs'],['video','Video'],['marketing','Promotional use']].map(([name,label])=>h('label',{class:'check'},h('input',{type:'checkbox',name}),label)),
     h('p',{},'These choices are separate from participation and can be declined without affecting eligibility.')),
