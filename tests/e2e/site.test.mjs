@@ -163,7 +163,12 @@ async function signIn(provider, width = 390, dob = '2000-01-01') {
   if (await page.getByLabel('Date of birth').count()) {
     await page.getByLabel('Date of birth').fill(dob);
     await page.getByRole('button', { name: 'Continue' }).click();
-    await page.getByLabel('Display name').waitFor();
+    await Promise.any([
+      page.getByLabel('Display name').waitFor({ timeout: 10000 }),
+      page.getByLabel('Guardian full name').waitFor({ timeout: 10000 }),
+      page.getByText('Adult registration is not available.').waitFor({ timeout: 10000 }),
+      page.getByText(/under 13/).waitFor({ timeout: 10000 }),
+    ]);
   }
   return page;
 }
