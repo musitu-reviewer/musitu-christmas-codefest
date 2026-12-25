@@ -38,7 +38,7 @@
 - `private.register(...)` continues to require `registration_open=true` and the configured registration time window; it must not read the new switch as an alternate registration permission.
 - `private.get_my_dashboard()` already returns the event settings row as JSON; confirm the new setting is present without adding private safeguarding data.
 
-- [ ] **Step 1: Add focused failing database tests**
+- [x] **Step 1: Add focused failing database tests**
 
 In `tests/db/guardian-consent.test.mjs`, add sequential tests that restore the event settings in a `finally` block:
 
@@ -57,25 +57,25 @@ Run: `npm run test:db -- tests/db/guardian-consent.test.mjs`
 
 Expected: the focused test fails because `guardian_consent_requests_open` does not yet exist and the guardian RPC still rejects all requests when registration is closed.
 
-- [ ] **Step 3: Implement the additive migration**
+- [x] **Step 3: Implement the additive migration**
 
 Add the boolean column with `NOT NULL DEFAULT FALSE`. Replace only the closed-window condition inside `private.guardian_consent_start` so the request can proceed when the normal registration window is open or the independent guardian-request setting is true. Keep age checks, contact validation, relationship checks, rate limiting, token creation, consent versions, audit events, and service-role-only RPC grants unchanged.
 
 Do not alter `private.register`'s registration-window condition. Do not change `registration_open` or registration timestamps. Do not grant browser roles direct access to private tables or functions.
 
-- [ ] **Step 4: Verify the focused pass**
+- [x] **Step 4: Verify the focused pass**
 
 Run: `npm run test:db -- tests/db/guardian-consent.test.mjs`
 
 Expected: all guardian-consent database tests pass, including the new default-off, closed-window request, adult-registration denial, minor-registration prerequisites, and under-13 cases.
 
-- [ ] **Step 5: Run the database integration suite**
+- [x] **Step 5: Run the database integration suite**
 
 Run: `npm run test:db`
 
 Expected: all database migration and database tests pass from a clean disposable database.
 
-- [ ] **Step 6: Commit the passing deliverable**
+- [x] **Step 6: Commit the passing deliverable**
 
 ```bash
 git add supabase/migrations/20261225190000_guardian_consent_staging_gate.sql tests/db/guardian-consent.test.mjs
@@ -95,7 +95,7 @@ git commit -m "feat: separate guardian requests from registration gate"
 - The exact allowed staging project reference is the source constant `xsafidbgrjkkxwzddysc`; the test secret name is `GUARDIAN_CONSENT_STAGING_TEST_ENABLED`.
 - Apply this gate only to `body.action === "request"`. Do not change public guardian-token `verify` or `withdrawal_confirm` handling, or reviewer authentication and role checks.
 
-- [ ] **Step 1: Add focused failing unit tests**
+- [x] **Step 1: Add focused failing unit tests**
 
 Create Node test-runner cases for the pure gate:
 
@@ -112,7 +112,7 @@ Run: `node --test tests/unit/guardian-request-gate.test.mjs`
 
 Expected: the test command fails because the gate module does not yet exist.
 
-- [ ] **Step 3: Implement the gate and Edge Function integration**
+- [x] **Step 3: Implement the gate and Edge Function integration**
 
 Implement the pure decision function. In the Edge Function's request action, read `registration_open`, `registration_opens_at`, `registration_closes_at`, and `guardian_consent_requests_open` from the `event_settings` row. Calculate normal registration availability using the same inclusive time-window semantics as the existing dashboard and database registration checks.
 
@@ -120,19 +120,19 @@ If normal registration is open, preserve the existing request path. If it is clo
 
 Keep the secret server-side. Do not include it in response bodies, logs, source maps, browser configuration, or email content. Do not change the three required guardian affirmations or any existing RPC arguments. Do not log raw tokens or personal data.
 
-- [ ] **Step 4: Verify the focused pass**
+- [x] **Step 4: Verify the focused pass**
 
 Run: `node --test tests/unit/guardian-request-gate.test.mjs`
 
 Expected: all six gate cases pass.
 
-- [ ] **Step 5: Run affected repository checks**
+- [x] **Step 5: Run affected repository checks**
 
 Run: `npm run test:unit && npm run typecheck && npm run lint && npm run build`
 
 Expected: all unit tests pass, TypeScript reports no errors, ESLint reports no errors, and the web build completes.
 
-- [ ] **Step 6: Commit the passing deliverable**
+- [x] **Step 6: Commit the passing deliverable**
 
 ```bash
 git add supabase/functions/_shared/guardian-request-gate.mjs supabase/functions/guardian-consent/index.ts tests/unit/guardian-request-gate.test.mjs
@@ -150,7 +150,7 @@ git commit -m "feat: restrict closed guardian requests to staging"
 - Preserve the existing `guardian-consent` Edge Function request payload and existing eligibility, guardian confirmation, reviewer and withdrawal routes.
 - The unauthenticated registration-settings query may select the new boolean for consistent closed-state messaging, but it must not expose any private safeguarding record.
 
-- [ ] **Step 1: Add focused failing browser tests**
+- [x] **Step 1: Add focused failing browser tests**
 
 Using the existing `visitor`, `signIn`, `gateway`, and disposable database fixtures in `tests/e2e/site.test.mjs`, extend `signIn` with an optional date-of-birth argument and verify:
 
@@ -169,25 +169,25 @@ Run: `bash scripts/test-db.sh tests/e2e/site.test.mjs`
 
 Expected: the new assertions fail because the frontend currently gates eligibility only on `registration_open` and sends adults directly to adult registration after date-of-birth entry.
 
-- [ ] **Step 3: Implement frontend state separation**
+- [x] **Step 3: Implement frontend state separation**
 
 In `render(d)`, show the eligibility route when either normal registration is open or the guardian-request setting is enabled. In `eligibilityStart`, continue to route ages 13–17 to `minorRequest`; when normal registration is closed, show a clear closed-registration message for adults rather than invoking `adultRegistration`. Keep under-13 exclusion unchanged.
 
 When guardian consent has already been verified but normal registration remains closed, show the closed-registration state instead of presenting a registration form that cannot be submitted. Preserve the current behaviour when normal registration is open. Keep all private data and tokens out of the dashboard response.
 
-- [ ] **Step 4: Verify the focused pass**
+- [x] **Step 4: Verify the focused pass**
 
 Run: `bash scripts/test-db.sh tests/e2e/site.test.mjs`
 
 Expected: the complete existing site browser suite and the new guardian staging-gate assertions pass against the disposable database and simulated sign-in gateway.
 
-- [ ] **Step 5: Run full application checks**
+- [x] **Step 5: Run full application checks**
 
 Run: `npm run test:unit && npm run test:db && npm run typecheck && npm run lint && npm run build`
 
 Expected: all automated unit and database tests pass, type checking and linting are clean, and the production web build succeeds. Run the repository's full e2e command when its required browser/auth environment is available.
 
-- [ ] **Step 6: Commit the passing deliverable**
+- [x] **Step 6: Commit the passing deliverable**
 
 ```bash
 git add web/src/app.ts tests/e2e/site.test.mjs
@@ -209,7 +209,16 @@ After all three tasks are reviewed and their automated checks pass, perform a se
 9. Disable `guardian_consent_requests_open` and remove the staging test secret after testing. Confirm normal registration remains closed.
 10. Capture deployment IDs, migration status, test outputs, delivery evidence and final disabled settings. If email or browser testing cannot be completed, record it as an outstanding acceptance item.
 
-## Unresolved externally observable decisions
+## Execution record — 2026-12-25
 
-- Whether to run the live staging email test immediately after automated checks or wait for a separate user instruction. No live email is sent by the implementation tasks themselves.
-- Whether the optional browser end-to-end test can run in the current environment depends on the existing authenticated-session fixture and available browser execution; if unavailable, browser acceptance remains explicitly unverified.
+- Feature branch: `feat/minor-guardian-safeguarding-20261225`.
+- Latest verified application commit before this record: `abe77b18548e8033fff457f48b5a19c0ce53c71707b9b898fff21dbec0c42c1b`.
+- GitHub Actions run `51829933793`: all four jobs completed successfully — web (including typecheck, lint, unit tests, Playwright E2E and production build), database, CodeQL, and secret scanning.
+- Database migration applied to staging only: `guardian_consent_staging_gate`, ledger version `20261225183519`.
+- Staging Edge Function `guardian-consent` deployed as version 2, `verify_jwt=false`, bundle SHA-256 `aeca042a47824bef14e09585f69ea455c4c9b6ff6523509d397cc92bdcebde27`.
+- Staging state verified after deployment: `registration_open=false`; `guardian_consent_requests_open=false`.
+- Automated tests cover the default-off database switch, closed-request denial, guardian-request-only access, adult registration denial, minor registration prerequisities, under-13 exclusion, exact project/secret gate behavior, and the browser eligibility routes.
+- TDD evidence limitation: the focused test files and implementation were committed in close succession; no clean pre-implementation red run was captured for every task. CI green results are verified, but this execution record does not claim a complete red-green cycle for all three tasks.
+- No live guardian email was sent. The staging-only secret `GUARDIAN_CONSENT_STAGING_TEST_ENABLED=true` has not been added because the connected Supabase management actions expose migration and function deployment but not Edge Function secret mutation. Existing secret values were not read or exposed.
+- Consequently, the live staging email/reviewer/withdrawal acceptance sequence is pending that one staging dashboard configuration action. The guardian-request switch remains false, registration remains closed, and production has not been changed.
+- After the secret is added, enable the guardian-request switch only for synthetic-account acceptance, run the full email/review/assent/withdrawal checks, then disable the switch and remove the staging test secret.
