@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
 const corsHeaders={"access-control-allow-origin":Deno.env.get("SITE_URL")??"","access-control-allow-headers":"authorization, apikey, content-type","access-control-allow-methods":"POST, OPTIONS","content-type":"application/json"};
 const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers:corsHeaders});
+const defaultKey=(raw:string|undefined)=>{if(!raw)return undefined;try{const parsed=JSON.parse(raw);if(typeof parsed==='string')return parsed;if(parsed&&typeof parsed==='object')return parsed.default??Object.values(parsed).find(v=>typeof v==='string');}catch{return undefined;}return undefined;};
 const hex=(b:Uint8Array)=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");
 const token=()=>{const b=new Uint8Array(32);crypto.getRandomValues(b);return hex(b);};
 const digest=async(s:string)=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s))));
@@ -10,7 +11,7 @@ const emailRE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response(null,{headers:corsHeaders});
  if(req.method!=="POST")return reply(405,{error:"method_not_allowed"});
- const url=Deno.env.get("SUPABASE_URL"), anon=Deno.env.get("SUPABASE_ANON_KEY"), service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+ const url=Deno.env.get("SUPABASE_URL"), anon=Deno.env.get("SUPABASE_ANON_KEY")??defaultKey(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")), service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??defaultKey(Deno.env.get("SUPABASE_SECRET_KEYS"));
  const resend=Deno.env.get("RESEND_API_KEY"), from=Deno.env.get("GUARDIAN_FROM_EMAIL"), site=Deno.env.get("SITE_URL");
  if(!url||!anon||!service||!resend||!from||!site)return reply(503,{error:"service_not_configured"});
  const authorization=req.headers.get("authorization")??"";
