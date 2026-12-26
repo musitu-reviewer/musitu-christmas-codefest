@@ -6,6 +6,8 @@ on:
     paths:
       - "scripts/build.mjs"
       - "web/pages.mjs"
+      - "web/src/**"
+      - "config/**"
       - ".github/workflows/deploy-production.yml"
   workflow_dispatch:
     inputs:
