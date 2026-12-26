@@ -1,0 +1,28 @@
+name: Guardian CORS preflight diagnostic
+
+on:
+  push:
+    branches:
+      - diagnostics/guardian-cors-preflight-20261226
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send read-only OPTIONS preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --max-time 25 --silent --show-error \
+            --request OPTIONS \
+            --dump-header - \
+            --output /dev/null \
+            --write-out '\nHTTP_STATUS=%{http_code}\n' \
+            'https://xsafidbgrjkkxwzddysc.supabase.co/functions/v1/guardian-consent' \
+            --header 'Origin: https://events.mftintelligence.com' \
+            --header 'Access-Control-Request-Method: POST' \
+            --header 'Access-Control-Request-Headers: authorization, apikey, content-type, x-client-info'
