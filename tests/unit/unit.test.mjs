@@ -64,3 +64,10 @@ test('the build refuses a secret key in browser configuration', () => {
     assert.match(r.stderr, /secret key/);
   }
 });
+
+test('safeguarding reviewer UI requires and submits conflict-of-interest attestation', () => {
+  const app = read('web/src/app.ts');
+  assert.match(app, /name:'conflict_free_attestation',required:true/);
+  assert.match(app, /conflict_free_attestation:data\.has\('conflict_free_attestation'\)/);
+  assert.match(app, /no personal, family, financial or other conflict of interest/);
+});
