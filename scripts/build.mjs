@@ -1,7 +1,7 @@
 // Builds the static site into dist/. Environment (all public values):
 //   SUPABASE_URL, SUPABASE_ANON_KEY  connect sign-in and data; omit to show "not open yet"
 //   SITE_URL                          absolute address, used for social sharing tags
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { buildSync } from 'esbuild';
 import { layout, pages } from '../web/pages.mjs';
 
@@ -44,4 +44,11 @@ buildSync({
   entryPoints: [`${root}web/src/app.ts`],
   outdir: `${out}/assets`, bundle: true, splitting: true, format: 'esm', target: 'es2022', minify: true, legalComments: 'eof',
 });
-console.log(`Built ${out}`);
+// Duplicate the static site under the approved /codefest path.
+const codefest = `${out}/codefest`;
+mkdirSync(codefest, { recursive: true });
+for (const entry of readdirSync(out, { withFileTypes: true })) {
+  if (entry.name === 'codefest') continue;
+  cpSync(`${out}/${entry.name}`, `${codefest}/${entry.name}`, { recursive: true });
+}
+console.log(`Built ${out} and ${codefest}`);

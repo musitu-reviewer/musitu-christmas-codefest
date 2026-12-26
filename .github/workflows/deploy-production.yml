@@ -1,10 +1,16 @@
-name: Deploy Codefest production
+name: Deploy Codefest on the MUSITU events domain
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/build.mjs"
+      - "web/pages.mjs"
+      - ".github/workflows/deploy-production.yml"
   workflow_dispatch:
     inputs:
       target_ref:
-        description: "Git commit SHA or ref to build and deploy to the production Pages branch"
+        description: "Git commit SHA or ref to build and deploy"
         required: true
         default: "main"
         type: string
@@ -13,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: codefest-production-pages
+  group: codefest-events-domain
   cancel-in-progress: false
 
 jobs:
@@ -27,24 +33,23 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PRODUCTION_SUPABASE_URL: ${{ secrets.PRODUCTION_SUPABASE_URL }}
-          PRODUCTION_SUPABASE_ANON_KEY: ${{ secrets.PRODUCTION_SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.CODEFEST_STAGING_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.CODEFEST_STAGING_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           set -euo pipefail
-          if [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" && -n "$PRODUCTION_SUPABASE_URL" && -n "$PRODUCTION_SUPABASE_ANON_KEY" ]]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Production deploy skipped: configure Cloudflare and production Supabase repository secrets."
-          fi
+          for key in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID SUPABASE_URL SUPABASE_ANON_KEY; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::Missing required repository Actions secret: $key"
+              exit 1
+            fi
+          done
+          echo "ready=true" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: preflight
     if: needs.preflight.outputs.ready == 'true'
     runs-on: ubuntu-latest
     steps:
-      - name: Configure SHA-256 Git object format
-        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.target_ref || 'main' }}
@@ -53,19 +58,53 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-fund
-      - run: npm run build
+      - name: Build Codefest at /codefest
+        run: npm run build
         env:
-          SUPABASE_URL: ${{ secrets.PRODUCTION_SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.PRODUCTION_SUPABASE_ANON_KEY }}
-          SITE_URL: https://musitu-christmas-codefest.pages.dev
-      - name: Create Pages project if needed
-        uses: cloudflare/wrangler-action@v3
-        continue-on-error: true
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages project create musitu-christmas-codefest --production-branch main
-      - name: Deploy production branch
+          SUPABASE_URL: ${{ secrets.CODEFEST_STAGING_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.CODEFEST_STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SITE_URL: https://events.mftintelligence.com/codefest
+      - name: Verify nested static output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/codefest/index.html
+          test -s dist/codefest/app.html
+          test -s dist/codefest/rules.html
+          test -s dist/codefest/faq.html
+          test -s dist/codefest/config.js
+          test -s dist/codefest/assets/app.js
+          grep -Fq 'https://events.mftintelligence.com/codefest' dist/codefest/index.html
+      - name: Attach events hostname to Cloudflare Pages and configure DNS
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: musitu-christmas-codefest
+          CF_HOST: events.mftintelligence.com
+          CF_TARGET: musitu-christmas-codefest.pages.dev
+        run: |
+          set -euo pipefail
+          api=https://api.cloudflare.com/client/v4
+          auth=(-H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json")
+          zone_json=$(curl --fail-with-body -sS "$api/zones?name=mftintelligence.com&status=active" "${auth[@]}")
+          zone_id=$(jq -r '.result[0].id // empty' <<< "$zone_json")
+          if [[ -z "$zone_id" ]]; then echo "::error::Cloudflare zone mftintelligence.com not found."; exit 1; fi
+          domains=$(curl --fail-with-body -sS "$api/accounts/$CF_ACCOUNT_ID/pages/projects/$CF_PROJECT/domains" "${auth[@]}")
+          if ! jq -e --arg host "$CF_HOST" '.result[]? | select(.name == $host)' <<< "$domains" >/dev/null; then
+            response=$(curl -sS -X POST "$api/accounts/$CF_ACCOUNT_ID/pages/projects/$CF_PROJECT/domains" "${auth[@]}" --data "$(jq -cn --arg name "$CF_HOST" '{name:$name}')")
+            if ! jq -e '.success == true' <<< "$response" >/dev/null; then echo "::error::Pages domain attachment failed: $(jq -c '.errors // .messages // .' <<< "$response")"; exit 1; fi
+          fi
+          records=$(curl --fail-with-body -sS "$api/zones/$zone_id/dns_records?name=$CF_HOST" "${auth[@]}")
+          count=$(jq '.result | length' <<< "$records")
+          if [[ "$count" -eq 0 ]]; then
+            payload=$(jq -cn --arg name "$CF_HOST" --arg content "$CF_TARGET" '{type:"CNAME",name:$name,content:$content,ttl:1,proxied:true}')
+            created=$(curl -sS -X POST "$api/zones/$zone_id/dns_records" "${auth[@]}" --data "$payload")
+            if ! jq -e '.success == true' <<< "$created" >/dev/null; then echo "::error::DNS CNAME creation failed: $(jq -c '.errors // .messages // .' <<< "$created")"; exit 1; fi
+          elif ! jq -e --arg target "$CF_TARGET" '(.result | length) == 1 and .result[0].type == "CNAME" and .result[0].content == $target' <<< "$records" >/dev/null; then
+            echo "::error::Existing DNS record for $CF_HOST conflicts with the Pages target. No record was changed."; exit 1
+          fi
+      - name: Deploy Pages production branch
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
