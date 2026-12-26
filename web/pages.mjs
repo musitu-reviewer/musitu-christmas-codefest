@@ -95,7 +95,7 @@ export function pages(event) {
 </section>
 <section aria-labelledby="who">
   <h2 id="who">Who can take part</h2>
-  <p>Adults aged 18 or older may register independently. Young people aged 13–17 may participate only after an individual parent or legal guardian completes verified consent and the participant provides their own assent. Children under 13 are not eligible for this event. International participation is allowed wherever lawful. You may enter individually or as a team of up to ${event.maxTeamSize}. You need an email address you can verify. Read the <a href="terms.html">draft terms</a> before registration opens.</p>
+  <p>Adults aged 18 or older may register independently. Young people aged 13–17 may participate only after an individual parent or legal guardian completes verified consent and the participant provides their own assent. Children under 13 are not eligible for this event. International participation is allowed wherever lawful. You may enter individually or as a team of up to ${event.maxTeamSize}. You need an email address you can verify. Read the <a href="terms.html">terms of participation</a> before registration opens.</p>
 </section>
 <section aria-labelledby="tracks">
   <h2 id="tracks">Eight challenge tracks</h2>
@@ -180,16 +180,63 @@ ${event.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p
 <h2>Changes to this notice</h2>
 <p>MUSITU may update this notice when its practices or legal requirements change. The current version and its last-updated date will be published on this page.</p>` },
 
-    { file: 'terms.html', title: 'Terms of participation', description: 'Terms for taking part.', body: `<h1>Terms of participation</h1>${draft}
-<ol>
-<li>By registering you agree to these terms, the <a href="rules.html">rules</a> and the <a href="conduct.html">code of conduct</a>.</li>
-<li>Give accurate information and keep one account.</li>
-<li>Submit only work you have the right to submit, and credit third-party code, data and models.</li>
-<li>You keep ownership of your project.</li>
-<li>The organiser may disqualify entries that break the rules, and records the reason.</li>
-<li>Adults aged 18 or older may register independently. Participants aged 13–17 require verified consent from a parent or legal guardian and their own participant assent before registration is accepted. Children under 13 are not eligible. International participation is permitted wherever lawful.</li>
-<li>You can withdraw at any time from your dashboard. Questions: ${mail}.</li>
-</ol>` },
+    { file: 'terms.html', title: 'Terms of participation', description: 'Terms for taking part in MUSITU Christmas Codefest 2026/27.', body: `<h1>MUSITU Christmas Codefest 2026/27 — Terms of participation</h1>
+<p><strong>Organiser:</strong> MUSITU · <strong>Event:</strong> 2–12 January 2027 · <strong>Time zone:</strong> Africa/Harare (UTC+2)</p>
+<p><strong>Contact:</strong> ${mail}</p>
+<p>These Terms are effective only when the approved final version is published and made available before registration or participation requiring acceptance.</p>
+<h2>1. Agreement and related policies</h2>
+<p>By registering or participating, you agree to these Terms, the published competition rules, the Code of Conduct and the Privacy Policy. Read these documents together. Eligibility, guardian-consent and safeguarding requirements apply wherever they impose specific protections.</p>
+<h2>2. Eligibility and age requirements</h2>
+<ul><li>Adults aged 18 or older on the date of registration may register independently.</li>
+<li>Participants aged 13–17 may participate only after an individual parent or legal guardian has given affirmative consent, contact verification has completed, MUSITU has independently reviewed guardianship authority, and the participant has provided their own assent.</li>
+<li>Children under 13 are not eligible.</li>
+<li>Every minor on a team must independently satisfy the same requirements.</li>
+<li>International participation is permitted wherever lawful and subject to applicable local requirements.</li>
+<li>MUSITU may request proportionate information needed to verify eligibility. Identity documents and biometric information are not standard requirements.</li></ul>
+<p>Providing an email address or controlling a guardian email account does not, by itself, establish legal guardianship.</p>
+<h2>3. Accounts and registration</h2>
+<p>Provide accurate information, use an account you are authorised to control, and keep your sign-in credentials secure. Each participant may maintain only one event account and may belong to no more than one team. Do not impersonate another person, misrepresent age or authority, bypass eligibility controls, share authentication codes or access another person's account.</p>
+<p>A minor's registration is not complete until guardian verification, human review and participant assent are complete.</p>
+<h2>4. Event dates and submissions</h2>
+<ul><li><strong>Build period opens:</strong> 2 January 2027, 00:00 CAT.</li>
+<li><strong>Submission deadline:</strong> 9 January 2027, 23:59:59 CAT.</li>
+<li><strong>Judging:</strong> 10–12 January 2027.</li>
+<li><strong>Results:</strong> 12 January 2027, 18:00 CAT.</li></ul>
+<p>Entries may be individual or teams of up to four people. Submissions must include the required title, summary, problem statement, solution description, selected track, repository address and working demonstration address. A demonstration video is optional. Permitted edits must be completed before the deadline. Late submissions are not accepted unless MUSITU expressly announces a late window. Team membership locks when submissions close.</p>
+<h2>5. Originality, third-party material and project ownership</h2>
+<p>You retain ownership of the project and original intellectual property you create. You must have the rights or permissions needed to submit all code, content, data, models, images and other materials, identify and credit third-party material, and comply with applicable licences and terms. Do not submit work that unlawfully copies another person's work, infringes rights, misuses confidential information or contains material you are not authorised to disclose.</p>
+<p>Submitting a project gives MUSITU and authorised judges a limited, non-exclusive permission to access, run, test, review and reproduce submitted materials as reasonably necessary to administer, assess, verify and document the competition. This permission does not transfer ownership or grant a general commercial licence.</p>
+<p>Public showcase, promotional use of an image or identifiable personal information, or other publicity use must follow the separate applicable publicity permissions. Publicity permission is optional and is not a condition of eligibility or winning.</p>
+<h2>6. Acceptable conduct and project safety</h2>
+<p>Follow the Code of Conduct and respect participants, organisers, judges, mentors and the public. Entries must not facilitate harm, exploitation, harassment, deception, unlawful surveillance, credential theft, unauthorised access or other unlawful or unsafe activity. Do not attack event infrastructure, interfere with another entry, access systems or data without permission, manipulate judging or bypass security controls.</p>
+<p>AI-generated or AI-assisted work is permitted where you have the necessary rights and remain responsible for the submitted work, its claims, safety and operation. Kiro is optional and its use or non-use has no effect on eligibility, judging or winning.</p>
+<h2>7. Teams and individual responsibility</h2>
+<p>Each team member must independently satisfy eligibility and consent requirements. Team members are responsible for ensuring their participation and contributions are authorised. A team must not add, retain or submit an ineligible member. Raise team disputes or membership changes with MUSITU before the submission deadline.</p>
+<h2>8. Judging and results</h2>
+<p>Entries are assessed against the published criteria:</p>
+${rubric(event)}
+<p>Three winning teams are intended to be announced on 12 January 2027. Judges and prize details have not yet been announced. MUSITU will publish confirmed prize information and additional prize-administration conditions before awards are made.</p>
+<p>Judging is based on the published criteria and available submission evidence. Judges and organisers must disclose relevant conflicts of interest and recuse themselves where required. MUSITU may verify functionality, originality, eligibility and compliance.</p>
+<h2>9. Disqualification and enforcement</h2>
+<p>MUSITU may investigate credible concerns involving ineligibility, false information, plagiarism, intellectual-property infringement, unsafe conduct, interference with the event, manipulation of judging or breaches of these Terms. Restrictions, suspensions or disqualification must be proportionate and recorded with reasons. A person implicated in a report must not access restricted incident records or determine that report's outcome.</p>
+<p>Safeguarding measures may be taken where necessary to protect participants, including minors. Safety measures may take priority over the event schedule or competition result.</p>
+<h2>10. Minors, guardians and safeguarding</h2>
+<p>A parent or legal guardian must complete the required consent process for every participant aged 13–17. The participant must separately provide their own assent. A guardian may withdraw consent through the secure withdrawal process or by contacting ${mail}. Withdrawal suspends the linked minor's participation.</p>
+<p>Adult organisers, judges and mentors must use official, auditable event channels for event-related communication with minors and follow safeguarding procedures. Unsupervised private contact with minors is prohibited except under the documented safeguarding procedure.</p>
+<p>A minor's prize must use an appropriate guardian-visible process. A prize must not be conditional on publicity consent, promotional participation, unrelated personal data or private contact.</p>
+<h2>11. Prizes</h2>
+<p>Three winning teams are planned. Specific prizes, eligibility checks, delivery arrangements, applicable taxes or costs, and guardian procedures for minor winners will be published when confirmed. Do not provide passwords, authentication codes, banking credentials or unnecessary identity information to claim a prize. Prize arrangements will be communicated through official event channels.</p>
+<h2>12. Withdrawal and removal</h2>
+<p>A participant may withdraw through the available dashboard process or by contacting ${mail}. MUSITU may restrict access or remove an entry where necessary to enforce these Terms, protect participants, respond to a security or safeguarding incident, or comply with applicable law. Where appropriate, the participant will be informed of the reason and available next steps.</p>
+<h2>13. Privacy and retention</h2>
+<p>Personal information is handled under the published Privacy Policy. MUSITU does not sell participant information or use it for unrelated advertising. Ordinary participant records are scheduled for deletion or irreversible anonymisation by ${retentionDate}, subject to the limited, documented exceptions described in the Privacy Policy for winner, prize, audit, safeguarding or legally required records.</p>
+<p>Optional publicity permissions are separate from participation and may be declined or withdrawn without affecting eligibility or judging.</p>
+<h2>14. Event changes, interruption or cancellation</h2>
+<p>MUSITU may make reasonable changes to the programme, arrangements or deadlines where necessary for safety, security, technical reliability, operational reasons or circumstances beyond its reasonable control. Where reasonably practicable, material changes will be communicated through official event channels. MUSITU will seek to treat participants fairly and preserve competition integrity.</p>
+<h2>15. Contact and concerns</h2>
+<p>Questions about registration, these Terms, privacy, withdrawal or event administration may be sent to ${mail}. Safeguarding concerns may be reported through the same official contact route with the subject line <strong>Safeguarding concern</strong>. Do not include unnecessary sensitive information in an initial report.</p>
+<h2>16. Effective date and changes</h2>
+<p>These Terms become effective only when MUSITU publishes an approved final version and makes it available before registration or participation requiring acceptance. The published version and its version identifier will be recorded. Material changes may require participants to review and accept the updated Terms before continuing.</p>` },
 
     { file: 'conduct.html', title: 'Code of conduct', description: 'How we treat each other.', body: `<h1>Code of conduct</h1>${draft}
 <p>This event is for everyone who wants to build, whatever their background or experience.</p>
