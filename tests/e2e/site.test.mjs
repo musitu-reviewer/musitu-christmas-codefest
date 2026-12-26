@@ -97,15 +97,16 @@ test('axe finds no WCAG A or AA violations on any page', async () => {
 });
 
 
-test('approved age and retention rules are visible, terms remain draft and privacy notice is published', async () => {
+test('approved age and retention rules are visible, final terms are published and privacy notice is published', async () => {
   const page = await visitor(390);
   await page.goto(`${server.origin}/index.html`);
   await page.getByText('Adults aged 18 or older may register independently. Young people aged 13–17 may participate only after an individual parent or legal guardian completes verified consent and the participant provides their own assent. Children under 13 are not eligible for this event.').waitFor();
   await page.getByText('International participation is allowed wherever lawful.').waitFor();
 
   await page.goto(`${server.origin}/terms.html`);
-  await page.getByText('Adults aged 18 or older may register independently. Participants aged 13–17 require verified consent from a parent or legal guardian and their own participant assent before registration is accepted. Children under 13 are not eligible.').waitFor();
-  await page.getByText('Draft.').waitFor();
+  await page.getByRole('heading', { name: '16. Effective date and changes' }).waitFor();
+  assert.equal(await page.locator('#main h2').count(), 16, 'all approved Terms sections are present');
+  await page.getByText('Draft.', { exact: true }).waitFor({ state: 'detached' });
 
   await page.goto(`${server.origin}/privacy.html`);
   await page.getByText('Ordinary participant records will be deleted or irreversibly anonymised by 12 July 2027.').waitFor();
