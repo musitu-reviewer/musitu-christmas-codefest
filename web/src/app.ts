@@ -139,12 +139,14 @@ function reviewerPanel(){
   if(!items.length)list.append(h('p',{},'No pending guardian reviews.'));
   for(const item of items){
    list.append(form('Record review',async data=>{
-    await guardianFunction('review',{consent_id:item.id,decision:text(data,'decision'),method:text(data,'method'),notes:text(data,'notes')});return 'Review recorded.';
+    await guardianFunction('review',{consent_id:item.id,decision:text(data,'decision'),method:text(data,'method'),notes:text(data,'notes'),conflict_free_attestation:data.has('conflict_free_attestation')});return 'Review recorded.';
    },h('h3',{},'Guardian request'),h('p',{},'Participant: '+item.participant_email),h('p',{},'Guardian: '+item.guardian_name+' ('+item.guardian_email+')'),
    h('p',{},'Relationship: '+item.relationship+'. Contact verified: '+item.guardian_contact_verified_at),
    field('Decision',h('select',{name:'decision'},...options([['verified','Verify authority'],['rejected','Reject request']],''))),
    field('Verification method',h('select',{name:'method'},...options([['guardian_callback','Guardian callback'],['independent_channel','Independent channel'],['guardian_visible_meeting','Guardian-visible meeting'],['trusted_institutional_reference','Trusted institutional reference']],''))),
-   field('Evidence and review notes (minimum 12 characters)',h('textarea',{name:'notes',required:true,minlength:12,maxlength:1000}))));
+   h('p',{},'Before submitting, disclose any actual or perceived conflict and recuse yourself if one exists.'),
+    h('label',{class:'check'},h('input',{type:'checkbox',name:'conflict_free_attestation',required:true}),'I confirm that I have no personal, family, financial or other conflict of interest in this review.'),
+    field('Evidence and review notes (minimum 12 characters)',h('textarea',{name:'notes',required:true,minlength:12,maxlength:1000}))));
   }
   root.replaceChildren(panel('Pending guardian reviews',list),signOutRow());return 'Review queue loaded.';
  })),signOutRow());
