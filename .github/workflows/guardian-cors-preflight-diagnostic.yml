@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      - name: Configure SHA-256 Git object format for this repository
+        run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
