@@ -138,32 +138,47 @@ ${rubric(event)}` },
 ${event.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}
 <p>Still stuck? Email ${mail}.</p>` },
 
-    { file: 'privacy.html', title: 'Privacy policy', description: 'What the event collects and why.', body: `<h1>Privacy policy</h1>${draft}
-<p>${esc(event.organiser)} runs this event. Contact ${mail} about your data.</p>
-<h2>What is collected and why</h2>
-<table><caption>Personal data</caption><thead><tr><th scope="col">Data</th><th scope="col">Why</th></tr></thead><tbody>
-<tr><th scope="row">Email address, and the sign-in identifier and basic profile from Google or GitHub</th><td>To sign you in, verify you and send event messages</td></tr>
-<tr><th scope="row">Internet address and browser details, recorded by the sign-in and hosting providers</th><td>To keep sessions secure and prevent abuse</td></tr>
-<tr><th scope="row">Display name</th><td>To show teammates and organisers who you are</td></tr>
-<tr><th scope="row">Country (optional)</th><td>To understand international participation</td></tr>
-<tr><th scope="row">Team preference and track</th><td>To plan the event</td></tr>
-<tr><th scope="row">Kiro interest (optional)</th><td>To know who wants information about Kiro. It never affects judging</td></tr>
-<tr><th scope="row">Date of birth and age band</th><td>To determine eligibility, route participants to the correct consent process and prevent under-13 registration. Date of birth is stored in a restricted private database schema and is not shown on participant profiles.</td></tr>
-<tr><th scope="row">Guardian name, email, optional phone number and stated relationship</th><td>To request and verify parent/legal guardian consent for a participant aged 13–17. Guardian details are restricted and are not shown to other participants.</td></tr>
-<tr><th scope="row">Guardian consent, contact verification, review decision, reviewer identity/method and audit events</th><td>To record the guardian's affirmative consent, verify authority through an independent human review, handle withdrawal and demonstrate the safeguarding process.</td></tr>
-<tr><th scope="row">Participant assent and consent-document versions</th><td>To record the participant's own agreement and the exact privacy/consent documents in force.</td></tr>
-<tr><th scope="row">Optional photo, video and marketing permissions</th><td>To record separate guardian choices. They default to off and are not required for participation.</td></tr>
-<tr><th scope="row">The version of the terms you accepted, and when</th><td>To record your agreement</td></tr></tbody></table>
-<section id="children"><h2>Children's privacy notice</h2>
-<p>Adults aged 18 or older register independently. Participants aged 13–17 may participate only after a parent or legal guardian personally confirms authority, participation consent and acknowledgement of this notice through a secure email link, and MUSITU independently reviews guardianship authority. The participant must then provide their own assent. Children under 13 are not eligible for this event.</p>
-<p>A participant may start a guardian request, but cannot give consent on the guardian's behalf. Email-link possession verifies control of the guardian email address; it does not itself prove guardianship. A human reviewer uses a recorded verification method. A reviewer cannot review a request for their own child.</p>
-<p>Guardian details, date of birth, consent status and review records are kept in restricted database tables. They are not public and are not displayed on participant profiles. Optional publicity permissions are separate, guardian-selected and off by default. Declining publicity has no effect on eligibility.</p>
-<p>A parent/legal guardian can withdraw consent using the separate secure withdrawal link supplied in the consent email or by contacting ${mail}. Withdrawal suspends the linked minor's participation. A young participant can also contact ${mail} for help or to exercise their rights.</p>
-</section>
-<p>This policy will be updated before team tools or project submission open.</p>
-<h2>Who sees it</h2><p>Other participants cannot see your registration. Access to private guardian and eligibility records is restricted to authorised safeguarding reviewers and the service processes that need them. The registration database and authentication service are hosted by Supabase in London, United Kingdom. Google and GitHub provide sign-in; Cloudflare Pages hosts the website; Resend is the planned guardian email provider. International processing/transfer notices and provider agreements must be completed before live child-data collection. Data is not sold.</p>
-<h2>Your browser</h2><p>Your sign-in session is kept in this browser's local storage until you sign out. The site sets no advertising or analytics cookies.</p>
-<h2>Retention and your rights</h2><p>Ordinary participant records will be deleted or irreversibly anonymised by ${retentionDate}, six months after results. Minimum winner, prize, audit, safeguarding or legal records may be retained only for as long as necessary, with the reason documented. A participant or parent/legal guardian may ask ${mail} for access, correction, deletion or help withdrawing consent. Requests will be handled with appropriate verification and regard to the young person's rights. The retention schedule and applicable exceptions are subject to the organiser's regulatory assessment.</p>` },
+    { file: 'privacy.html', title: 'Privacy policy', description: 'How MUSITU collects, uses, protects and retains personal information for Codefest.', body: `<h1>Privacy policy</h1>
+<p><strong>Last updated: 26 December 2026</strong></p>
+<p>MUSITU is the organiser of MUSITU Christmas Codefest 2026/27 and is responsible for the personal information described in this notice. For privacy questions or requests, contact <a href="mailto:support@mftintelligence.com">support@mftintelligence.com</a>.</p>
+<h2>Information we collect and why</h2>
+<table><caption>Personal information and purposes</caption><thead><tr><th scope="col">Information</th><th scope="col">Purpose</th></tr></thead><tbody>
+<tr><th scope="row">Email address, sign-in identifier and basic profile information</th><td>Account access, identity verification and event communications.</td></tr>
+<tr><th scope="row">Internet address and browser details</th><td>Session security, abuse prevention and operation of the website.</td></tr>
+<tr><th scope="row">Display name</th><td>To identify you to teammates and authorised organisers.</td></tr>
+<tr><th scope="row">Country (optional), team preference and track</th><td>Event administration and understanding participation.</td></tr>
+<tr><th scope="row">Kiro interest (optional)</th><td>To identify people who request information. It does not affect eligibility or judging.</td></tr>
+<tr><th scope="row">Date of birth and age band</th><td>Eligibility and the appropriate safeguarding and consent process. Date of birth is stored in a restricted private database area and is not shown on participant profiles.</td></tr>
+<tr><th scope="row">Guardian name, email, optional phone number and stated relationship</th><td>To administer and verify parent or legal guardian consent for participants aged 13–17. These details are restricted and are not shown to other participants.</td></tr>
+<tr><th scope="row">Consent, contact verification, review decision, review method and audit events</th><td>To document guardian consent, human review, withdrawal and safeguarding accountability.</td></tr>
+<tr><th scope="row">Participant assent and document versions</th><td>To record the participant's own agreement and the versions of the relevant notices and consent documents.</td></tr>
+<tr><th scope="row">Optional photo, video and marketing permissions</th><td>To record separate publicity choices. These permissions are optional and off by default.</td></tr>
+<tr><th scope="row">Accepted terms version and timestamp</th><td>To maintain a record of your agreement.</td></tr></tbody></table>
+<section id="children"><h2>Children's privacy and safeguarding</h2>
+<p>Adults aged 18 or older may register independently. Participants aged 13–17 may participate only after a parent or legal guardian personally confirms their authority, gives participation consent and acknowledges this notice through the secure consent process, and MUSITU independently reviews the guardianship authority. The participant must also provide their own assent. Children under 13 are not eligible.</p>
+<p>A participant cannot give consent on a guardian's behalf. Control of a guardian email address does not, by itself, prove guardianship. A human reviewer records the method used to assess authority. A reviewer cannot approve a request concerning their own child.</p>
+<p>Guardian details, date of birth, consent status and review records are restricted and are not public or displayed on participant profiles. Publicity permissions are separate, optional and off by default. Declining publicity does not affect participation.</p>
+<p>A parent or legal guardian may withdraw consent using the secure withdrawal link supplied in the consent communication or by contacting <a href="mailto:support@mftintelligence.com">support@mftintelligence.com</a>. Withdrawal suspends the linked minor's participation. Young participants may also contact MUSITU for help exercising their rights.</p>
+<p>Safeguarding and eligibility records are accessible only to authorised personnel and systems that need them to perform these duties. Internal safeguarding appointments and contact arrangements are not published on the website.</p></section>
+<h2>How information is used and decisions are made</h2>
+<p>MUSITU uses personal information only to operate and secure Codefest, administer accounts and participation, communicate about the event, apply eligibility and safeguarding requirements, manage teams and submissions, judge entries, administer prizes and meet applicable obligations.</p>
+<p>Automated tools may assist with routine checks. Decisions affecting eligibility, guardian approval or disqualification receive human review; participants are not rejected solely by an automated decision without appropriate human oversight.</p>
+<h2>Who may receive information</h2>
+<p>Information is shared only where necessary with categories of recipients such as website hosting, database and authentication providers; identity and sign-in providers; email delivery providers; authorised MUSITU organisers; and public authorities where disclosure is legally required. Access is limited to the information needed for the relevant purpose. MUSITU does not sell participant information or use it for unrelated advertising.</p>
+<h2>International processing</h2>
+<p>Some service processes may handle information in countries other than the country where you are located. MUSITU states that the relevant provider agreements and international data-transfer arrangements have been completed. Appropriate safeguards and disclosures apply to those transfers. For further information about the arrangements relevant to your information, contact <a href="mailto:support@mftintelligence.com">support@mftintelligence.com</a>.</p>
+<h2>Security and data breaches</h2>
+<p>MUSITU restricts access to authorised people who need the information and uses appropriate technical and organisational safeguards to protect personal information during transmission, storage and use. No method of storage or transmission can be guaranteed completely secure.</p>
+<p>If MUSITU becomes aware of a suspected personal-data breach, it will investigate and seek to contain it, document the incident, and notify affected individuals and relevant authorities where required by law.</p>
+<h2>Your browser</h2>
+<p>Your sign-in session is kept in this browser's local storage until you sign out. The website does not use advertising or analytics cookies or tracking tools.</p>
+<h2>Retention</h2>
+<p>Ordinary participant records will be deleted or irreversibly anonymised by ${retentionDate} (12 July 2027). Minimum winner, prize, audit, safeguarding or legally required records may be retained for longer only where necessary, with the reason documented.</p>
+<h2>Your privacy rights</h2>
+<p>Subject to applicable law and its limitations, you may request access to your personal information, correction of inaccurate information, deletion, restriction of certain processing, or object to certain processing. You may withdraw consent where processing is based on consent, including guardian consent. You may also raise a complaint with the competent data protection authority under applicable law.</p>
+<p>To make a request, ask a question or raise a concern, contact <a href="mailto:support@mftintelligence.com">support@mftintelligence.com</a>. MUSITU may need to verify your identity or authority before responding and will consider the rights and interests of the young person concerned.</p>
+<h2>Changes to this notice</h2>
+<p>MUSITU may update this notice when its practices or legal requirements change. The current version and its last-updated date will be published on this page.</p>` },
 
     { file: 'terms.html', title: 'Terms of participation', description: 'Terms for taking part.', body: `<h1>Terms of participation</h1>${draft}
 <ol>
