@@ -53,8 +53,6 @@ ${body}
 `;
 }
 
-const draft = '<p class="notice" role="note"><strong>Draft.</strong> This text is awaiting final internal organiser review and may change before registration opens.</p>';
-
 const rubric = (event) => `<table><caption>Judging criteria</caption>
 <thead><tr><th scope="col">Criterion</th><th scope="col">Weight</th></tr></thead>
 <tbody>${event.rubric.map((r) => `<tr><th scope="row">${esc(r.criterion)}</th><td>${r.weight}%</td></tr>`).join('')}</tbody></table>`;
@@ -119,7 +117,7 @@ export function pages(event) {
     { file: '404.html', title: 'Page not found', description: 'This page does not exist.', body: `<h1>Page not found</h1>
 <p>That address does not match a page. <a href="index.html">Go to the home page</a> or email ${mail}.</p>` },
 
-    { file: 'rules.html', title: 'Rules and judging', description: 'Competition rules and judging criteria.', body: `<h1>Rules and judging</h1>${draft}
+    { file: 'rules.html', title: 'Rules and judging', description: 'Competition rules and judging criteria.', body: `<h1>Rules and judging</h1>
 <p>Team creation and project submission are not open in the dashboard yet. These rules apply when they open.</p>
 <h2>Entering</h2><ul>
 <li>Enter as an individual or as a team of at most ${event.maxTeamSize} people.</li>
@@ -238,7 +236,7 @@ ${rubric(event)}
 <h2>16. Effective date and changes</h2>
 <p>These Terms become effective only when MUSITU publishes an approved final version and makes it available before registration or participation requiring acceptance. The published version and its version identifier will be recorded. Material changes may require participants to review and accept the updated Terms before continuing.</p>` },
 
-    { file: 'conduct.html', title: 'Code of conduct', description: 'How we treat each other.', body: `<h1>Code of conduct</h1>${draft}
+    { file: 'conduct.html', title: 'Code of conduct', description: 'How we treat each other.', body: `<h1>Code of conduct</h1>
 <p>This event is for everyone who wants to build, whatever their background or experience.</p>
 <ul><li>Be respectful and patient, especially with beginners.</li>
 <li>No harassment, discrimination, threats or unwanted contact.</li>
