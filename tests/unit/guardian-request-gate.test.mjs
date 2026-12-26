@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { guardianRequestGate, stagingRequestGateEnabled } from '../../supabase/functions/_shared/guardian-request-gate.mjs';
+import { siteOriginFromUrl } from '../../supabase/functions/_shared/site-origin.mjs';
 
 const staging='xsafidbgrjkkxwzddysc';
 
@@ -27,4 +28,14 @@ test('the staging-only event setting is queried only on the exact staging projec
  assert.equal(stagingRequestGateEnabled({projectRef:staging,stagingTestEnabled:'true'}),true);
  assert.equal(stagingRequestGateEnabled({projectRef:'aljommjuvlpohowpmuuh',stagingTestEnabled:'true'}),false);
  assert.equal(stagingRequestGateEnabled({projectRef:staging,stagingTestEnabled:'false'}),false);
+});
+
+test('CORS uses the site origin and strips the configured path',()=>{
+ assert.equal(siteOriginFromUrl('https://events.mftintelligence.com/codefest'),'https://events.mftintelligence.com');
+});
+test('CORS preserves a non-default port but not a path or query',()=>{
+ assert.equal(siteOriginFromUrl('https://preview.example.test:8443/codefest/app?x=1'),'https://preview.example.test:8443');
+});
+test('invalid or non-web site URLs fail closed to an empty CORS origin',()=>{
+ for(const value of ['', '/codefest', 'javascript:alert(1)', 'not a URL']) assert.equal(siteOriginFromUrl(value),'');
 });
