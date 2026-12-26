@@ -108,7 +108,7 @@ test('approved age and retention rules are visible, terms remain draft and priva
   await page.getByText('Draft.').waitFor();
 
   await page.goto(`${server.origin}/privacy.html`);
-  await page.getByText('Ordinary participant records will be deleted or irreversibly anonymised by 12 July 2027 (12 July 2027).').waitFor();
+  await page.getByText('Ordinary participant records will be deleted or irreversibly anonymised by 12 July 2027.').waitFor();
   await page.getByText('Last updated: 26 December 2026').waitFor();
   await page.getByText('Draft.').waitFor({ state: 'detached' });
   await page.context().close();

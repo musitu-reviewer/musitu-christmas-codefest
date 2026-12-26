@@ -173,7 +173,7 @@ ${event.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p
 <h2>Your browser</h2>
 <p>Your sign-in session is kept in this browser's local storage until you sign out. The website does not use advertising or analytics cookies or tracking tools.</p>
 <h2>Retention</h2>
-<p>Ordinary participant records will be deleted or irreversibly anonymised by ${retentionDate} (12 July 2027). Minimum winner, prize, audit, safeguarding or legally required records may be retained for longer only where necessary, with the reason documented.</p>
+<p>Ordinary participant records will be deleted or irreversibly anonymised by ${retentionDate}. Minimum winner, prize, audit, safeguarding or legally required records may be retained for longer only where necessary, with the reason documented.</p>
 <h2>Your privacy rights</h2>
 <p>Subject to applicable law and its limitations, you may request access to your personal information, correction of inaccurate information, deletion, restriction of certain processing, or object to certain processing. You may withdraw consent where processing is based on consent, including guardian consent. You may also raise a complaint with the competent data protection authority under applicable law.</p>
 <p>To make a request, ask a question or raise a concern, contact <a href="mailto:support@mftintelligence.com">support@mftintelligence.com</a>. MUSITU may need to verify your identity or authority before responding and will consider the rights and interests of the young person concerned.</p>
