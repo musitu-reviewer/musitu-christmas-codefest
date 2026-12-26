@@ -4,7 +4,7 @@ import { guardianRequestGate, stagingRequestGateEnabled } from "../_shared/guard
 import { siteOriginFromUrl } from "../_shared/site-origin.mjs";
 
 const configuredSiteUrl=Deno.env.get("SITE_URL")??"";
-const corsHeaders={"access-control-allow-origin":siteOriginFromUrl(configuredSiteUrl),"access-control-allow-headers":"authorization, apikey, content-type","access-control-allow-methods":"POST, OPTIONS","content-type":"application/json"};
+const corsHeaders={"access-control-allow-origin":siteOriginFromUrl(configuredSiteUrl),"access-control-allow-headers":"authorization, apikey, content-type, x-client-info","access-control-allow-methods":"POST, OPTIONS","content-type":"application/json"};
 const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers:corsHeaders});
 const defaultKey=(raw:string|undefined)=>{if(!raw)return undefined;try{const parsed=JSON.parse(raw);if(typeof parsed==='string')return parsed;if(parsed&&typeof parsed==='object')return parsed.default??Object.values(parsed).find(v=>typeof v==='string');}catch{return undefined;}return undefined;};
 const hex=(b:Uint8Array)=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");
