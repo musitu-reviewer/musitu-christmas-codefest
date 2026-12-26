@@ -26,7 +26,8 @@ export function layout(event, env, { file, title, description, body, script }) {
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(full)}">
 <meta property="og:description" content="${esc(description)}">
-${site ? `<meta property="og:url" content="${esc(`${site}/${file}`)}">
+${site ? `<link rel="canonical" href="${esc(canonical)}">
+<meta property="og:url" content="${esc(canonical)}">
 <meta property="og:image" content="${esc(`${site}/og.png`)}">
 <meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
