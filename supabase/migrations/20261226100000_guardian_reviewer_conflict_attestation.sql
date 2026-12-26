@@ -52,7 +52,7 @@ $$;
 revoke execute on function private.guardian_consent_review(uuid,text,text,text,uuid,boolean)
   from public,anon,authenticated,service_role;
 grant execute on function private.guardian_consent_review(uuid,text,text,text,uuid,boolean)
-  to postgres,service_role;
+  to postgres;
 revoke execute on function public.guardian_consent_review(uuid,text,text,text,uuid,boolean)
   from public,anon,authenticated,service_role;
 grant execute on function public.guardian_consent_review(uuid,text,text,text,uuid,boolean)
