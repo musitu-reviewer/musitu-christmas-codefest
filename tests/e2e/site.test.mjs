@@ -97,7 +97,7 @@ test('axe finds no WCAG A or AA violations on any page', async () => {
 });
 
 
-test('approved age and retention rules are visible, final terms are published and privacy notice is published', async () => {
+test('approved age, final terms, rules, code of conduct and privacy notice are published', async () => {
   const page = await visitor(390);
   await page.goto(`${server.origin}/index.html`);
   await page.getByText('Adults aged 18 or older may register independently. Young people aged 13–17 may participate only after an individual parent or legal guardian completes verified consent and the participant provides their own assent. Children under 13 are not eligible for this event.').waitFor();
@@ -106,6 +106,17 @@ test('approved age and retention rules are visible, final terms are published an
   await page.goto(`${server.origin}/terms.html`);
   await page.getByRole('heading', { name: '16. Effective date and changes' }).waitFor();
   assert.equal(await page.locator('#main h2').count(), 16, 'all approved Terms sections are present');
+  await page.getByText('Draft.', { exact: true }).waitFor({ state: 'detached' });
+
+  await page.goto(`${server.origin}/rules.html`);
+  await page.getByRole('heading', { name: 'Rules and judging' }).waitFor();
+  assert.deepEqual(await page.locator('#main h2').allTextContents(), ['Entering', 'Submitting', 'Judging and results']);
+  await page.getByText('Draft.', { exact: true }).waitFor({ state: 'detached' });
+
+  await page.goto(`${server.origin}/conduct.html`);
+  await page.getByRole('heading', { name: 'Code of conduct' }).waitFor();
+  assert.equal(await page.locator('#main ul li').count(), 4, 'all four approved conduct requirements are present');
+  await page.getByText('No harassment, discrimination, threats or unwanted contact.').waitFor();
   await page.getByText('Draft.', { exact: true }).waitFor({ state: 'detached' });
 
   await page.goto(`${server.origin}/privacy.html`);
