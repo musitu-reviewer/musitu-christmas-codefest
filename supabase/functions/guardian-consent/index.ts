@@ -119,14 +119,15 @@ Deno.serve(async(req:Request)=>{
   if(body.action==="review"){
    if(typeof body.consent_id!=="string"||!["verified","rejected"].includes(body.decision)||
      !["guardian_callback","independent_channel","guardian_visible_meeting","trusted_institutional_reference"].includes(body.method)||
-     typeof body.notes!=="string"||body.notes.trim().length<12||body.notes.length>1000)return reply(400,{error:"invalid_guardian_review"});
+     typeof body.notes!=="string"||body.notes.trim().length<12||body.notes.length>1000||
+     body.conflict_free_attestation!==true)return reply(400,{error:"invalid_guardian_review",message:"You must affirm that you have no personal, family, financial or other conflict of interest before reviewing this request."});
    const {data:items,error:queueError}=await admin.rpc("guardian_review_queue");
    if(queueError)throw queueError;
    const item=(items??[]).find((x:any)=>x.id===body.consent_id);
    if(!item)return reply(404,{error:"guardian_verification_required"});
    const reviewerEmail=(user.email??"").toLowerCase();
    if(item.participant_email.toLowerCase()===reviewerEmail||item.guardian_email.toLowerCase()===reviewerEmail)return reply(403,{error:"reviewer_conflict_of_interest"});
-   const {error}=await admin.rpc("guardian_consent_review",{p_consent_id:body.consent_id,p_decision:body.decision,p_method:body.method,p_notes:body.notes,p_reviewer_id:user.id});
+   const {error}=await admin.rpc("guardian_consent_review",{p_consent_id:body.consent_id,p_decision:body.decision,p_method:body.method,p_notes:body.notes,p_reviewer_id:user.id,p_conflict_free_attestation:body.conflict_free_attestation});
    if(error)throw error;
    return reply(200,{status:body.decision==="verified"?"guardian_consent_verified":"guardian_consent_rejected"});
   }
