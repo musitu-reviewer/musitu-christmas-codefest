@@ -26,3 +26,5 @@ jobs:
             --header 'Origin: https://events.mftintelligence.com' \
             --header 'Access-Control-Request-Method: POST' \
             --header 'Access-Control-Request-Headers: authorization, apikey, content-type, x-client-info'
+
+# Re-run after guardian-consent CORS allow-header correction (version 10).
