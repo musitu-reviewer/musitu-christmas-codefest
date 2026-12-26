@@ -55,8 +55,25 @@ jobs:
         run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.target_ref || 'main' }}
+          ref: main
           fetch-depth: 0
+      - name: Select requested commit or ref
+        shell: bash
+        env:
+          TARGET_REF: ${{ inputs.target_ref || 'main' }}
+        run: |
+          set -euo pipefail
+          if [[ "$TARGET_REF" =~ ^[0-9a-fA-F]{64}$ ]]; then
+            git cat-file -e "${TARGET_REF}^{commit}"
+            git checkout --detach "$TARGET_REF"
+          elif git show-ref --verify --quiet "refs/remotes/origin/$TARGET_REF"; then
+            git checkout --detach "refs/remotes/origin/$TARGET_REF"
+          elif git show-ref --verify --quiet "refs/tags/$TARGET_REF"; then
+            git checkout --detach "refs/tags/$TARGET_REF"
+          else
+            echo "Requested target ref is not present in the fetched repository: $TARGET_REF" >&2
+            exit 1
+          fi
       - uses: actions/setup-node@v5
         with:
           node-version: 22
