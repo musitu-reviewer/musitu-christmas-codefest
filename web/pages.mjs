@@ -13,6 +13,7 @@ export function layout(event, env, { file, title, description, body, script }) {
   const nav = [['index.html#tracks', 'Tracks'], ['index.html#programme', 'Programme'],
     ['rules.html', 'Rules'], ['faq.html', 'FAQ'], ['app.html', 'Register / sign in']];
   const site = env.SITE_URL ? env.SITE_URL.replace(/\/$/, '') : '';
+  const canonical = site ? (file === 'index.html' ? site : `${site}/${file}`) : '';
   return `<!doctype html>
 <html lang="en">
 <head>
