@@ -1,4 +1,4 @@
-name: Guardian CORS preflight diagnostic
+name: Guardian endpoint safety diagnostics
 
 on:
   push:
@@ -9,22 +9,51 @@ permissions:
   contents: read
 
 jobs:
-  preflight:
+  endpoint-safety:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
-      - name: Send read-only OPTIONS preflight
+      - name: Verify CORS preflight
         shell: bash
         run: |
           set -euo pipefail
-          curl --max-time 25 --silent --show-error \
+          headers="$(mktemp)"
+          status="$(curl --max-time 25 --silent --show-error \
             --request OPTIONS \
-            --dump-header - \
+            --dump-header "$headers" \
             --output /dev/null \
-            --write-out '\nHTTP_STATUS=%{http_code}\n' \
+            --write-out '%{http_code}' \
             'https://xsafidbgrjkkxwzddysc.supabase.co/functions/v1/guardian-consent' \
             --header 'Origin: https://events.mftintelligence.com' \
             --header 'Access-Control-Request-Method: POST' \
-            --header 'Access-Control-Request-Headers: authorization, apikey, content-type, x-client-info'
-
-# Re-run after guardian-consent CORS allow-header correction (version 10).
+            --header 'Access-Control-Request-Headers: authorization, apikey, content-type, x-client-info')"
+          cat "$headers"
+          test "$status" = "200"
+          grep -qi '^access-control-allow-origin: https://events.mftintelligence.com' "$headers"
+          grep -qi '^access-control-allow-methods:.*POST.*OPTIONS' "$headers"
+          grep -qi '^access-control-allow-headers:.*authorization.*apikey.*content-type.*x-client-info' "$headers"
+          echo "CORS_PREFLIGHT=PASS HTTP_STATUS=$status"
+      - name: Verify unsupported methods are rejected
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$(curl --max-time 25 --silent --show-error \
+            --output /dev/null --write-out '%{http_code}' \
+            --request GET \
+            'https://xsafidbgrjkkxwzddysc.supabase.co/functions/v1/guardian-consent' \
+            --header 'Origin: https://events.mftintelligence.com')"
+          echo "GET_STATUS=$status"
+          test "$status" = "405"
+      - name: Verify unauthenticated request cannot start consent
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$(curl --max-time 25 --silent --show-error \
+            --output /dev/null --write-out '%{http_code}' \
+            --request POST \
+            'https://xsafidbgrjkkxwzddysc.supabase.co/functions/v1/guardian-consent' \
+            --header 'Origin: https://events.mftintelligence.com' \
+            --header 'Content-Type: application/json' \
+            --data '{"action":"request","participant_email":"synthetic@example.test"}')"
+          echo "UNAUTHENTICATED_REQUEST_STATUS=$status"
+          test "$status" = "401"
